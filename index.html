@@ -124,6 +124,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .art{position:fixed;right:18px;bottom:16px;width:184px;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;
   background:var(--dock);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.18)}
 .art h2{margin:0 0 2px;font-size:13px;font-weight:700}
+.artTop{display:flex;align-items:center;gap:6px}.artTop h2{flex:1;margin:0}
+.art button.ico{width:30px!important;min-height:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:9px}
 .art button{width:100%;text-align:left}
 .art p{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--mute)}
 .mdl{display:grid;gap:2px;font-size:13px;font-weight:600}
@@ -132,7 +134,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mdl select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* the Artwork panel always sits bottom-right; on narrower screens the fold bar moves left to make room */
 @media(max-width:1100px){.dock{left:16px;right:218px;transform:none;width:auto}.art p{display:none}}
-@media(max-width:600px){.art{right:8px;bottom:8px;width:150px;padding:8px;gap:6px}.art h2{display:none}.art button{min-height:34px;padding:0 8px}
+@media(max-width:600px){.art{right:8px;bottom:8px;width:150px;padding:8px;gap:6px}.art h2{visibility:hidden}.art button{min-height:34px;padding:0 8px}
   .dock{left:8px;right:166px}.dlmsg{bottom:150px}}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
 @media(max-width:600px){.spec h1{font-size:18px}.dock{bottom:8px;padding:10px 12px}}
@@ -161,6 +163,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <div class="kr"><span><kbd>M</kbd></span><span>Merge: box over booklet pages; click a block to split</span></div>
       <div class="kr"><span><kbd>D</kbd></span><span>Delete: click artwork to remove it</span></div>
       <div class="kr"><span><kbd>Esc</kbd></span><span>Leave delete mode, close menus</span></div>
+      <div class="kr"><span>Save / open</span><span>Disk icon saves My artboard as a .zip; folder icon (or drop the .zip) opens it</span></div>
     </section>
     <section>
       <h4>File names <small>images or PDFs, read loosely</small></h4>
@@ -192,7 +195,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button id="reset" type="button">Reset view</button>
 </div>
 <section class="art" aria-labelledby="artH">
-  <h2 id="artH">Artwork</h2>
+  <div class="artTop"><h2 id="artH">Artwork</h2>
+    <button id="saveZip" class="ico" type="button" title="Save My artboard as a .zip" aria-label="Save My artboard as a .zip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 2.5h8.5l2.5 2.5v8.5h-11z"/><path d="M5 2.5v3.5h5.5V2.5"/><rect x="4.5" y="9" width="7" height="4.5" rx=".5"/></svg></button>
+    <button id="loadZip" class="ico" type="button" title="Open a saved .zip" aria-label="Open a saved .zip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M1.5 12.5V3.5h4.5l1.5 1.5h6v2"/><path d="M1.5 12.5l2.2-5h10.8l-2.2 5z"/></svg></button>
+  </div>
+  <input id="zipIn" type="file" accept=".zip,application/zip" hidden>
   <div class="seg" role="group" aria-label="Which artwork to show">
     <button type="button" id="bMock" aria-pressed="true">Mock-up</button><button type="button" id="bMine" aria-pressed="false">My artboard</button>
   </div>
@@ -1017,6 +1024,8 @@ addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; dropEl.classList.remove('on');
   const files = e.dataTransfer?.files; hilite('');
   if (!files?.length) return;
+  const zip = [...files].find(f => /\.zip$/i.test(f.name) || f.type.includes('zip'));
+  if (zip) { openZip(zip); return; }
   if (selective) { const n = pickPage(e.clientX, e.clientY); if (n) takeFiles(files, n); else say('Selective mode: drop onto a printed part of the model.'); }
   else takeFiles(files);
 });
@@ -1257,6 +1266,120 @@ async function loadDefaults() {
 }
 loadDefaults();
 
+// ---------- Save / open My artboard as a signed .zip (only zips made here will open) ----------
+const ZIP_APP = 'mock-creator', ZIP_SIG = 'mock-creator.sig', ZIP_MAN = 'mock-creator.json';
+const ZIP_KEY = 'cdpd·mock-creator·4x2·k7Qx2v9LmT';      // signing key: stops hand-made or edited zips loading, not a lock against a determined person
+const ZIP_FAIL = 'Please load a .zip saved from Mock-creator.';
+const enc = new TextEncoder();
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function signBytes(parts) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(ZIP_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, all))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function makeZip(files) {                           // store-only zip: [{name, data:Uint8Array}]
+  const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  const chunks = [], cent = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, nm.length, 2], [28, 0, 2]]
+      .forEach(([at, v, w]) => w === 4 ? lh.setUint32(at, v, true) : lh.setUint16(at, v, true));
+    chunks.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, nm.length, 2], [42, off, 4]]
+      .forEach(([at, v, w]) => w === 4 ? ch.setUint32(at, v, true) : ch.setUint16(at, v, true));
+    cent.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + n;
+  }
+  const cdSize = cent.reduce((a, c) => a + c.length, 0), cm = enc.encode('Saved from Mock-creator (CD Packaging Design)');
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, cdSize, 4], [16, off, 4], [20, cm.length, 2]]
+    .forEach(([at, v, w]) => w === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+  return new Blob([...chunks, ...cent, new Uint8Array(end.buffer), cm], { type: 'application/zip' });
+}
+function readZip(buf) {                             // only reads what makeZip writes (stored entries); anything else is rejected
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('not a zip');
+  const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = {};
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('bad directory');
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), crc = dv.getUint32(p + 16, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    if (method !== 0) throw new Error('compressed');
+    const at = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.slice(at, at + size);
+    if (data.length !== size || crc32(data) !== crc) throw new Error('damaged');
+    out[name] = data; p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function canvasBytes(src) {
+  let cv = src;
+  if (!(src instanceof HTMLCanvasElement)) { cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+  const b = await new Promise(ok => cv.toBlob(ok, 'image/webp', 0.92));
+  if (!b) throw new Error('encode');
+  return new Uint8Array(await b.arrayBuffer());
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`; };
+async function saveZip() {
+  const keys = Object.keys(boards.mine);
+  if (!keys.length) { say('My artboard is empty. Add some artwork first, then save.', 4000); return; }
+  const btn = $('saveZip'); btn.disabled = true;
+  try {
+    const items = {}, files = [];
+    for (const k of keys) { const name = `art/${k}.webp`; items[k] = name; files.push({ name, data: await canvasBytes(boards.mine[k]) }); await new Promise(requestAnimationFrame); }
+    const man = enc.encode(JSON.stringify({ app: ZIP_APP, v: 1, saved: new Date().toISOString(), items, groups }, null, 1));
+    const sig = await signBytes([man, ...files.map(f => f.data)]);
+    const blob = makeZip([{ name: ZIP_MAN, data: man }, ...files, { name: ZIP_SIG, data: enc.encode(sig) }]);
+    const filename = `Mock-creator save ${stamp()}.zip`;
+    const dl = window.claude && claude.use ? await claude.use('downloads') : null;
+    if (dl) {
+      try { await dl.save({ filename, data: blob }); }
+      catch (e) { say(e && e.code === 'declined' ? 'Save cancelled.' : 'Couldn’t save here. Try again.', 3500); return; }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    say(`Saved My artboard (${keys.length} parts).`, 3500);
+  } catch (e) { console.error(e); say('Couldn’t save. Try again.', 4000); }
+  finally { btn.disabled = false; }
+}
+async function openZip(file) {
+  let man, entries;
+  try {
+    entries = readZip(await file.arrayBuffer());
+    const raw = entries[ZIP_MAN], sig = entries[ZIP_SIG];
+    if (!raw || !sig) throw new Error('not ours');
+    man = JSON.parse(new TextDecoder().decode(raw));
+    if (man.app !== ZIP_APP || !man.items) throw new Error('not ours');
+    const parts = [raw, ...Object.values(man.items).map(n => { if (!entries[n]) throw new Error('missing'); return entries[n]; })];
+    if (await signBytes(parts) !== new TextDecoder().decode(sig)) throw new Error('signature');
+  } catch (e) { console.warn('zip rejected:', e.message); say(ZIP_FAIL, 5000); return; }
+  setSelective(false); setDel(false); setMerge(false);
+  if (board === 'mine') for (const k of Object.keys(boards.mine)) hideArt(k);
+  for (const k of Object.keys(boards.mine)) delete boards.mine[k];
+  setBoard('mine');
+  const ok = g => g && (g.side === 'F' || g.side === 'B') && [g.r0, g.r1, g.c0, g.c1].every(Number.isInteger);
+  groups = Array.isArray(man.groups) ? man.groups.filter(ok) : [];
+  let got = 0;
+  for (const [k, name] of Object.entries(man.items)) {
+    if (!art[k]) continue;
+    const url = URL.createObjectURL(new Blob([entries[name]], { type: 'image/webp' }));
+    try { const img = new Image(); img.src = url; await img.decode(); setArt(k, crop(img, 0, 0, img.naturalWidth, img.naturalHeight, art[k].aspect), 'mine'); got++; }
+    catch (e) {} finally { URL.revokeObjectURL(url); }
+    await new Promise(requestAnimationFrame);
+  }
+  refreshTints();
+  say(`Opened ${file.name} (${got} parts) on My artboard.`, 4000);
+}
+$('saveZip').addEventListener('click', saveZip);
+$('loadZip').addEventListener('click', () => $('zipIn').click());
+$('zipIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openZip(f); });
+
 // ---------- Mock-up / My artboard toggle ----------
 function setBoard(name) {
   if (name === board) return;
@@ -1286,7 +1409,7 @@ const TOUR = [   // ~11 steps, about 2–2.5 minutes at a normal reading pace
   { h: 'Selective mode', target: '#sel', also: 'model', cur: 'select', b: '<p>With selective on (<kbd>S</kbd>), parts <b>light up as you hover</b>. Drop a file on one, or <b>click it</b> to pick a file just for that part. The file name doesn’t matter here.</p>' },
   { h: 'Merge pages', target: '#merge', also: 'model', demo: 'merge', cur: 'marquee', b: '<p>In merge mode (<kbd>M</kbd>), <b>drag a box starting on the booklet</b>: every page it touches joins one rectangular block. <b>Click a block</b> to split it.</p><p class="tip">A block takes one image across its pages. Drag off the booklet to spin.</p>' },
   { h: 'Delete artwork', target: '#del', also: 'model', cur: 'del', b: '<p>Delete mode (<kbd>D</kbd>): artwork <b>pulses red</b> as you hover. Click to remove it, a merged block in one go.</p>' },
-  { h: 'Shortcuts and naming rules', target: '#help summary', cur: 'help', b: '<p>Every key, gesture and file-naming rule is in here, and you can <b>replay this tour</b> from the same menu.</p><p>That’s it. Have fun designing!</p>' },
+  { h: 'Shortcuts and naming rules', target: '#help summary', cur: 'help', b: '<p>Every key, gesture and file-naming rule is in here, and you can <b>replay this tour</b> from the same menu.</p><p class="tip">The <b>disk icon</b> saves My artboard as a .zip; the <b>folder icon</b> opens it again.</p><p>That’s it. Have fun designing!</p>' },
 ];
 let tourAt = -1, tourDemo = 0;
 const tourEl = $('tour'), noteEl = $('tourNote');
