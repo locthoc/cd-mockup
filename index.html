@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CD Packaging Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet product-studio tool, the booklet is the hero
+   IDEA: a print-shop light table / photo sweep for a folded CD insert
+   PICTURE: the 3D booklet itself, full-bleed, nothing in front of it
+   COLOUR and TYPE: graphite sweep, paper white, one warm signal orange; Archivo condensed
+   LAYOUT: canvas fills screen, slim spec at top-left, one control dock at bottom */
+:root{color-scheme:light dark;
+  --bg1:light-dark(#f3f1ec,#2a2b2e);--bg2:light-dark(#d9d6cf,#121315);
+  --ink:light-dark(#1b1c1e,#ecebe7);--mute:light-dark(#6b6a66,#9a9994);
+  --dock:light-dark(rgba(255,255,255,.82),rgba(28,29,32,.82));--line:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.1));
+  --acc:#ff6a2b;--track:light-dark(#dedbd4,#3a3b3f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 35%,var(--bg1),var(--bg2));color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+.spec{position:fixed;top:16px;left:18px;pointer-events:none}
+.spec h1{margin:0;font-size:22px;font-weight:750;font-stretch:80%;letter-spacing:.01em;line-height:1.05}
+.spec p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.help{position:fixed;top:14px;right:18px;z-index:5;font-size:13px}
+.help summary{list-style:none;cursor:pointer;font-weight:600;min-height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--dock);backdrop-filter:blur(10px);float:right}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.help[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.help summary:hover{border-color:var(--acc)}
+.help summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hp{clear:both;position:relative;top:8px;width:min(400px,calc(100vw - 36px));max-height:calc(100vh - 80px);overflow:auto;padding:6px 18px 18px;
+  border:1px solid var(--line);border-radius:16px;background:var(--bg1);box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px;line-height:1.4}
+.hp section{padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.hp section:last-of-type{border-bottom:0}
+.hp h4{margin:0 0 10px;font-size:15px;font-weight:700}
+.hp h4 small{font-weight:500;font-size:13px;color:var(--mute);margin-left:6px}
+.kr{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px;align-items:baseline;padding:5px 0}
+.kr span:first-child{white-space:nowrap;color:var(--mute);font-size:13px}
+.hp kbd{display:inline-block;min-width:22px;text-align:center;font:600 12px Archivo,system-ui,sans-serif;color:var(--ink);padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--bg2)}
+.nr{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:4px 0;align-items:baseline}
+.nr b{font-weight:600}
+.nr code{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);overflow-wrap:anywhere}
+.hp .fine{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.hp .again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:6px;min-height:40px;background:var(--acc);border-color:var(--acc);color:#1a0d06}
+.hp .again:hover{background:#ff7d45;border-color:#ff7d45}
+/* first-visit tutorial: dimmed page, a lit cut-out around the thing being explained, and a note card */
+.tour{position:fixed;inset:0;z-index:20;pointer-events:none}
+.tour[hidden]{display:none}
+.tour svg.mask{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+/* demo mouse: arrow, click ripple, and a file chip it can carry */
+.tcur{position:fixed;left:0;top:0;z-index:21;pointer-events:none;transform:translate(-200px,-200px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.tcur[hidden]{display:none}
+.tcur .ring{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--acc);opacity:0}
+.tcur.down .ring{animation:ripple .45s ease-out}
+@keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+.tcur .chip{position:absolute;left:18px;top:18px;display:none;white-space:nowrap;font:600 12px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg1);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+.tcur.carry .chip{display:block}
+.tour .note{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--bg1);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;box-shadow:0 20px 60px rgba(0,0,0,.45);pointer-events:auto;transition:left .35s ease,top .35s ease}
+.tour .note h3{margin:0 0 6px;font-size:18px;font-weight:750;font-stretch:85%;line-height:1.15}
+.tour .note p{margin:0 0 6px;font-size:14px;line-height:1.5;color:var(--ink)}
+.tour .note p.tip{color:var(--mute);font-size:13px}
+.tour .note kbd{font:600 12px Archivo,system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--bg2)}
+.tour .row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tour .row .step{margin-right:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tour .next{background:var(--acc);border-color:var(--acc);color:#1a0d06}
+.tour .bar{height:3px;border-radius:3px;background:var(--track);margin-top:10px;overflow:hidden}
+.tour .bar i{display:block;height:100%;background:var(--acc);transition:width .35s ease}
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 16px;border-radius:16px;
+  background:var(--dock);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);
+  box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.ctl{flex:1 1 220px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+.ctl label{font-size:13px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);white-space:nowrap}
+.wheel{justify-self:start;width:132px;height:28px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--bg2);cursor:ew-resize;touch-action:none;overflow:hidden}
+.wheel canvas{display:block;width:100%;height:100%}
+.wheel:hover{border-color:var(--acc)}
+body.spinning,body.spinning *{cursor:none!important}
+.ctl small{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,0%) 100% no-repeat,var(--track)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--acc)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+button{font:600 13px Archivo,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#play{background:var(--acc);border-color:var(--acc);color:#1a0d06;min-width:76px}
+.dlmsg{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);margin:0;max-width:min(720px,92vw);text-align:center;font-size:13px;color:var(--ink);pointer-events:none;background:var(--dock);border:1px solid var(--line);border-radius:10px;padding:6px 12px;backdrop-filter:blur(10px)}
+.dlmsg:empty{display:none}
+.drop{position:fixed;inset:12px;border:2px dashed var(--acc);border-radius:20px;display:grid;place-items:center;text-align:center;background:rgba(255,106,43,.08);pointer-events:none;opacity:0;transition:opacity .15s}
+.drop.on{opacity:1}
+.drop b{display:block;font-size:24px;font-weight:750;font-stretch:80%}
+.drop span{color:var(--mute);font-size:14px}
+.drop.sel{background:transparent;place-items:start center;padding-top:72px}
+.drop.sel>div{background:var(--dock);border:1px solid var(--line);border-radius:12px;padding:10px 16px;backdrop-filter:blur(10px)}
+#sel[aria-pressed=true]{background:var(--ink);color:var(--bg2);border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.seg button{min-height:32px;border:0;border-radius:9px;padding:0 4px;font-size:12.5px;white-space:nowrap;text-align:center!important;width:auto!important}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a0d06}
+.art button:disabled{opacity:.4;cursor:not-allowed;border-color:var(--line)}
+#merge[aria-pressed=true]{background:#2b9bff;border-color:#2b9bff;color:#fff}
+.marq{position:fixed;z-index:4;border:1.5px dashed var(--acc);background:rgba(255,106,43,.08);border-radius:4px;pointer-events:none}
+.marq.bad{border-color:#ff2a2a;background:rgba(255,42,42,.08)}
+#del[aria-pressed=true]{background:#d92b2b;border-color:#d92b2b;color:#fff;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{background:#6e1212;border-color:#6e1212}}
+.art{position:fixed;right:18px;bottom:16px;width:184px;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;
+  background:var(--dock);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.art h2{margin:0 0 2px;font-size:13px;font-weight:700}
+.artTop{display:flex;align-items:center;gap:6px}.artTop h2{flex:1;margin:0}
+.art button.ico{width:30px!important;min-height:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:9px}
+.art button{width:100%;text-align:left}
+.art p{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--mute)}
+.mdl{display:grid;gap:2px;font-size:13px;font-weight:600}
+.mdl span{font-size:13px}
+.mdl select{font:600 14px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 28px 0 10px;cursor:pointer}
+.mdl select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* the Artwork panel always sits bottom-right; on narrower screens the fold bar moves left to make room */
+@media(max-width:1100px){.dock{left:16px;right:218px;transform:none;width:auto}.art p{display:none}}
+@media(max-width:600px){.art{right:8px;bottom:8px;width:150px;padding:8px;gap:6px}.art h2{visibility:hidden}.art button{min-height:34px;padding:0 8px}
+  .dock{left:8px;right:166px}.dlmsg{bottom:150px}}
+.load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+@media(max-width:600px){.spec h1{font-size:18px}.dock{bottom:8px;padding:10px 12px}}
+</style>
+<canvas id="view" aria-label="3D booklet viewport"></canvas>
+<div class="load" id="load">Loading 3D viewport…</div>
+<div class="spec">
+  <h1 id="specH">Folding CD booklet · 4 × 2</h1>
+  <p id="specP">16 pages · panel 120 × 120 mm · flat sheet 480 × 240 mm</p>
+</div>
+<details class="help" id="help">
+  <summary>Shortcuts</summary>
+  <div class="hp">
+    <section>
+      <h4>Look around</h4>
+      <div class="kr"><span><kbd>Drag</kbd></span><span>Spin</span></div>
+      <div class="kr"><span><kbd>Shift</kbd> or <kbd>Space</kbd> + drag</span><span>Move</span></div>
+      <div class="kr"><span><kbd>Scroll</kbd></span><span>Zoom to the cursor</span></div>
+      <div class="kr"><span><kbd>F</kbd></span><span>Frame the model</span></div>
+      <div class="kr"><span><kbd>R</kbd></span><span>Reset view</span></div>
+      <div class="kr"><span><kbd>←</kbd> <kbd>→</kbd></span><span>Fold / explode / spin</span></div>
+    </section>
+    <section>
+      <h4>Edit · My artboard</h4>
+      <div class="kr"><span><kbd>S</kbd></span><span>Selective: hover a part, drop or click to fill it</span></div>
+      <div class="kr"><span><kbd>M</kbd></span><span>Merge: box over booklet pages; click a block to split</span></div>
+      <div class="kr"><span><kbd>D</kbd></span><span>Delete: click artwork to remove it</span></div>
+      <div class="kr"><span><kbd>Esc</kbd></span><span>Leave delete mode, close menus</span></div>
+      <div class="kr"><span>Phones</span><span>Open in light mode (smaller textures) so it stays smooth; add ?full to the address for full quality, ?lite to try it on a computer</span></div>
+      <div class="kr"><span>Save / open</span><span>Disk icon saves My artboard as a .zip; folder icon (or drop the .zip) opens it</span></div>
+    </section>
+    <section>
+      <h4>File names <small>images or PDFs, read loosely</small></h4>
+      <div class="nr"><b>Page</b><code>page 4 · p04 · pg4 · trang 4</code></div>
+      <div class="nr"><b>Spread</b><code>p2-3 · 2+3 · p5 to 8</code></div>
+      <div class="nr"><b>Full sheet</b><code>full_sheet (+ front / back)</code></div>
+      <div class="nr"><b>CD</b><code>cd · disc · label · plate</code></div>
+      <div class="nr"><b>Tray card</b><code>tray front · tray back</code></div>
+      <p class="fine">A full sheet with 2 pages fills front and back. Tray <i>front</i> is the face under the CD. Version numbers like v2 are ignored.</p>
+    </section>
+    <button type="button" id="tourAgain" class="again"><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0L10 6L0 12Z" fill="currentColor"/></svg>Replay tutorial</button>
+  </div>
+</details>
+<div class="dock">
+  <label class="mdl"><span>Model</span>
+    <select id="model">
+      <option value="pack">Full package</option>
+      <option value="booklet" selected>Booklet</option>
+      <option value="disc">CD</option>
+      <option value="tray">Tray card</option>
+    </select>
+  </label>
+  <div class="ctl">
+    <label for="fold" id="foldLbl">Fold</label>
+    <input id="fold" type="range" min="0" max="1000" value="0">
+    <button id="wheel" class="wheel" type="button" hidden aria-label="Spin the disc: press and drag left or right, or scroll over it"><canvas id="jog" width="264" height="56"></canvas></button>
+    <output id="foldOut">0%</output>
+  </div>
+  <button id="reset" type="button">Reset view</button>
+</div>
+<section class="art" aria-labelledby="artH">
+  <div class="artTop"><h2 id="artH">Artwork</h2>
+    <button id="saveZip" class="ico" type="button" title="Save My artboard as a .zip" aria-label="Save My artboard as a .zip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 2.5h8.5l2.5 2.5v8.5h-11z"/><path d="M5 2.5v3.5h5.5V2.5"/><rect x="4.5" y="9" width="7" height="4.5" rx=".5"/></svg></button>
+    <button id="loadZip" class="ico" type="button" title="Open a saved .zip" aria-label="Open a saved .zip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M1.5 12.5V3.5h4.5l1.5 1.5h6v2"/><path d="M1.5 12.5l2.2-5h10.8l-2.2 5z"/></svg></button>
+  </div>
+  <input id="zipIn" type="file" accept=".zip,application/zip" hidden>
+  <div class="seg" role="group" aria-label="Which artwork to show">
+    <button type="button" id="bMock" aria-pressed="true">Mock-up</button><button type="button" id="bMine" aria-pressed="false">My artboard</button>
+  </div>
+  <p id="boardNote">Sample artwork, view only. Switch to My artboard to design your own.</p>
+  <button id="add" type="button">Add artwork</button>
+  <button id="sel" type="button" aria-pressed="false" title="Drop onto the page under the cursor (S)">Selective: off</button>
+  <button id="merge" type="button" aria-pressed="false" title="Drag a box over booklet pages to merge them into one image area (M)">Merge pages</button>
+  <button id="del" type="button" aria-pressed="false" title="Click artwork on the booklet to remove it (D, Esc to leave)">Delete artwork</button>
+  <p>Drop images or PDFs anywhere. Names pick the part: page 4, p2-3, full_sheet, cd, tray front. Full rules in Shortcuts.</p>
+  <input id="files" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+</section>
+<p id="dlMsg" class="dlmsg" role="status"></p>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourH">
+  <svg class="mask" id="tourMask" aria-hidden="true"></svg>
+  <div class="tcur" id="tcur" hidden><svg width="22" height="26" viewBox="0 0 22 26"><path d="M2 2L2 21L7 16.5L10.5 24L14 22.5L10.5 15L17 15Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="ring"></span><span class="chip">page-04.png</span></div>
+  <div class="note" id="tourNote">
+    <h3 id="tourH"></h3>
+    <div id="tourBody"></div>
+    <div class="bar"><i id="tourBar"></i></div>
+    <div class="row"><span class="step" id="tourStep"></span><button type="button" id="tourSkip">Skip</button><button type="button" id="tourBack">Back</button><button type="button" class="next" id="tourNext">Next</button></div>
+  </div>
+</div>
+<div class="marq" id="marq" hidden></div>
+<div class="drop" id="drop"><div><b id="dropT">Drop artwork</b><span id="dropS">pages (page 4, p2-3), full_sheet, cd, tray front / back · images or PDFs</span></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+// ---------- light mode for phones (and small tablets): smaller textures, cheaper paper, lower render resolution ----------
+// override with ?full or ?lite in the page address
+const LITE = (() => {
+  try { const q = new URLSearchParams(location.search); if (q.has('full')) return false; if (q.has('lite')) return true; } catch (e) {}
+  const ua = navigator.userAgent || '', coarse = matchMedia('(pointer: coarse)').matches;
+  const phone = /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(ua) || (navigator.userAgentData && navigator.userAgentData.mobile);
+  const smallTouch = coarse && Math.min(screen.width, screen.height) < 1100;          // phones and iPads (iPadOS reports a Mac)
+  const lowMem = coarse && navigator.deviceMemory && navigator.deviceMemory <= 4;
+  return !!(phone || smallTouch || lowMem);
+})();
+const W = 12, H = 12, T = 0.045, G = 0.02, SEG = LITE ? 24 : 36, COLS = 4, FLAT_AT = 1 / 6;
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+
+// Fixed camera + fixed frontal studio light. Only the booklet moves.
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 800);
+camera.position.set(0, 0, 70);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5a564f, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(10, 16, 40); key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 140 });
+key.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.025; key.shadow.radius = 5;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xfff0e4, 0.45); fill.position.set(-30, -6, 20); scene.add(fill);
+let envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;   // studio reflections for disc, plastic and coated paper
+// couché (coated) paper: satin base with a thin clear coat, so dark artwork still picks up a soft sheen as it turns
+const coated = o => LITE
+  ? new THREE.MeshStandardMaterial({ roughness: .45, metalness: 0, envMap: envTex, envMapIntensity: .14, ...o })   // light mode: same look, no clear-coat pass
+  : new THREE.MeshPhysicalMaterial({ roughness: .42, metalness: 0, clearcoat: .11, clearcoatRoughness: .22,   // reflections at 20% of the first pass
+    envMap: envTex, envMapIntensity: .11, specularIntensity: .12, ...o });
+// if the phone drops the graphics memory, take it back instead of going black
+let lostCount = 0;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostCount++; console.warn('webgl context lost', lostCount); }, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  const old = envTex; envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (m.envMap === old) m.envMap = envTex; if (m.map) m.map.needsUpdate = true; m.needsUpdate = true; } });
+  for (const a of Object.values(art)) if (a.texs) a.texs.forEach(t => t.needsUpdate = true);
+  dirty = true; if (typeof say === 'function') say(`The phone reset the graphics (${lostCount}×) · artwork reloaded`, 4000);
+}, false);
+
+// ---------- page art (placeholder, replace later) ----------
+const hues = [18, 205, 42, 160, 338, 220, 95, 265];
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{ const g = grain.getContext('2d'), d = g.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 120 + Math.random() * 135; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 14; }
+  g.putImageData(d, 0, 0); }
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+function pageTex(n, face, mirror) {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+  if (LITE) { c.width = c.height = 256; x.scale(.25, .25); }   // light mode: tiny placeholders
+  const h = hues[(n - 1) % 8], dark = n % 2 === 0;
+  x.fillStyle = dark ? `hsl(${h} 30% 22%)` : `hsl(${h} 38% 90%)`; x.fillRect(0, 0, 1024, 1024);
+  x.fillStyle = x.createPattern(grain, 'repeat'); x.fillRect(0, 0, 1024, 1024);
+  const ink = dark ? `hsl(${h} 40% 92%)` : `hsl(${h} 35% 18%)`;
+  x.strokeStyle = ink; x.globalAlpha = .22; x.lineWidth = 2; x.setLineDash([10, 10]);
+  x.strokeRect(34, 34, 956, 956); x.setLineDash([]); x.globalAlpha = 1;
+  x.fillStyle = ink; x.textBaseline = 'alphabetic';
+  x.font = '800 420px Archivo, system-ui, sans-serif'; x.fillText(String(n).padStart(2, '0'), 72, 560);
+  x.font = '600 44px Archivo, system-ui, sans-serif'; x.fillText(`Page ${n}`, 80, 880);
+  x.globalAlpha = .6; x.font = '500 34px Archivo, system-ui, sans-serif'; x.fillText(face, 80, 930); x.globalAlpha = 1;
+  x.fillStyle = 'hsl(18 100% 58%)'; x.fillRect(80, 600, 120, 10);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  if (mirror) { t.repeat.x = -1; t.offset.x = 1; }
+  return t;
+}
+
+// ---------- shared artwork store: one image per key, shown on every model that uses it ----------
+const art = {};                                  // key -> { label, aspect, canvas, regs: [{ m, mirror, orig }] }
+function artKey(key, label, aspect) { return art[key] || (art[key] = { label, aspect, canvas: null, regs: [] }); }
+const upright = new WeakSet();                   // bitmaps decoded without flipping (light mode): flip them with the UVs instead
+function makeTex(cv, mirror) {
+  const bmp = typeof ImageBitmap !== 'undefined' && cv instanceof ImageBitmap;   // sample art arrives as pre-flipped bitmaps
+  const t = bmp ? new THREE.Texture(cv) : new THREE.CanvasTexture(cv);
+  if (bmp) { t.flipY = false; t.needsUpdate = true; if (upright.has(cv)) { t.repeat.y = -1; t.offset.y = 1; } }
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; if (mirror) { t.repeat.x = -1; t.offset.x = 1; } return t;
+}
+function texPair(a, cv) {                           // one upload per image: the mirrored copy shares the same source
+  if (a.texs) a.texs.forEach(t => t.dispose());
+  const base = makeTex(cv, false), mir = base.clone(); mir.repeat.x = -1; mir.offset.x = 1;
+  a.texs = [base, mir]; return a.texs;
+}
+function regArt(key, m, mirror) {
+  const a = art[key]; a.regs.push({ m, mirror, orig: m.map });
+  if (a.canvas) { m.map = a.texs[mirror ? 1 : 0]; m.needsUpdate = true; }
+}
+// two artwork boards: 'mock' (the sample, view only) and 'mine' (the visitor's own canvas). Only the active one is shown.
+let board = 'mock'; const boards = { mock: {}, mine: {} };
+function showArt(key, cv) {
+  const a = art[key]; a.canvas = cv; const [base, mir] = texPair(a, cv);
+  for (const r of a.regs) { r.m.map = r.mirror ? mir : base; r.m.needsUpdate = true; }
+}
+function hideArt(key) {
+  const a = art[key]; a.canvas = null;
+  for (const r of a.regs) { r.m.map = r.orig; r.m.needsUpdate = true; }
+  if (a.texs) { a.texs.forEach(t => t.dispose()); a.texs = null; }
+}
+function setArt(key, cv, to = board) { boards[to][key] = cv; if (to === board) showArt(key, cv); }
+function clearArt(key) { delete boards[board][key]; hideArt(key); }
+const hasArt = key => !!(art[key] && art[key].canvas);
+function glow(key, hex, k) { if (art[key]) for (const r of art[key].regs) { r.m.emissive.setHex(hex); r.m.emissiveIntensity = k; } }
+
+// ---------- per-panel paper deformation ----------
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ramp = d => Math.sin(Math.PI / 2 * Math.min(d / 0.42, 1));   // 0 at a crease, eases to 1 inside the panel
+let shuffleSeed = 7;
+function buildShape(p) {
+  const r = rng(shuffleSeed * 1000 + p.k * 10 + p.row), uv = p.geo.attributes.uv;
+  const phi = r() * Math.PI, cs = Math.cos(phi), sn = Math.sin(phi);
+  const bend = (r() * 2 - 1), curl = (r() * 2 - 1) * 0.9, wav = 0.18 + r() * 0.22;
+  const f1 = 0.6 + r() * 1.2, f2 = 0.4 + r() * 1.1, ph = r() * 6.283;
+  const strength = 0.55 + r() * 0.45;
+  // which edges are creases (must stay attached) vs free outer paper edges
+  const L = p.k > 0, R = p.k < COLS - 1, B = p.row === 0, Tp = p.row === 1;
+  let mx = 1e-6;
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i);
+    let w = 1; if (L) w *= ramp(u); if (R) w *= ramp(1 - u); if (B) w *= ramp(v); if (Tp) w *= ramp(1 - v);
+    const along = (u - .5) * cs + (v - .5) * sn, across = -(u - .5) * sn + (v - .5) * cs;
+    const d = bend * (1 - 4 * across * across) + curl * (along + .7) ** 2 * 0.6 + wav * Math.sin(6.283 * (f1 * u + f2 * v) + ph);
+    p.detail[i] = w * d; mx = Math.max(mx, Math.abs(p.detail[i]));
+  }
+  for (let i = 0; i < uv.count; i++) p.detail[i] *= strength / mx;
+}
+
+// ---------- hinge tree ----------
+// pivot (user spin + move) > holder (recentres) > sheet. Sheet local: x columns, y rows, +z front face.
+const pivot = new THREE.Group(); scene.add(pivot);
+const holder = new THREE.Group(); pivot.add(holder);
+const sheet = new THREE.Group(); holder.add(sheet);
+const panels = [], flaps = [], hinges = [], cols = [], pickMeshes = [];
+
+function makePanel(k, row, parent) {
+  const geo = new THREE.PlaneGeometry(W, H, SEG, SEG);
+  geo.translate(W / 2, row === 0 ? H / 2 : -H / 2, 0);
+  const uv = geo.attributes.uv, base = new Float32Array(uv.count);
+  for (let i = 0; i < uv.count; i++) base[i] = Math.sin(Math.PI * uv.getX(i)) * Math.sin(Math.PI * uv.getY(i));
+  const fn = row * 4 + k + 1, bn = 9 + row * 4 + (3 - k);
+  const front = new THREE.Mesh(geo, coated({ map: pageTex(fn, `Front · row ${row + 1}, col ${k + 1}`), side: THREE.FrontSide }));
+  const back = new THREE.Mesh(geo, coated({ map: pageTex(bn, `Back · row ${row + 1}, col ${4 - k}`, true), side: THREE.BackSide }));
+  for (const m of [front, back]) { m.castShadow = m.receiveShadow = true; parent.add(m); pickMeshes.push(m); }
+  front.userData.key = String(fn); back.userData.key = String(bn);
+  artKey(String(fn), `page ${fn}`, 1); regArt(String(fn), front.material, false);
+  artKey(String(bn), `page ${bn}`, 1); regArt(String(bn), back.material, true);
+  const p = { geo, base, detail: new Float32Array(uv.count), k, row, mesh: front, fm: front.material, bm: back.material };
+  buildShape(p); panels.push(p); return p;
+}
+
+// ---------- crease strips: bent paper that keeps every fold stitched ----------
+const N1 = SEG + 1, CM = 10, bridges = [];
+const edge = (side) => {           // vertex indices along an edge + the row just inside it
+  const idx = [], inn = [];
+  for (let s = 0; s <= SEG; s++) {
+    if (side === 'R') { idx.push((SEG - s) * N1 + SEG); inn.push((SEG - s) * N1 + SEG - 1); }       // y increasing
+    if (side === 'L') { idx.push((SEG - s) * N1);       inn.push((SEG - s) * N1 + 1); }
+    if (side === 'B') { idx.push(SEG * N1 + s);         inn.push((SEG - 1) * N1 + s); }              // x increasing
+    if (side === 'T') { idx.push(s);                    inn.push(N1 + s); }
+  }
+  return { idx, inn };
+};
+function makeBridge(pa, ea, pb, eb) {
+  const n = ea.idx.length, geo = new THREE.BufferGeometry();
+  const pos = new Float32Array((CM + 1) * n * 3), uvs = new Float32Array((CM + 1) * n * 2), index = [];
+  const ua = pa.geo.attributes.uv, ub = pb.geo.attributes.uv;
+  for (let j = 0; j <= CM; j++) for (let i = 0; i < n; i++) {
+    const src = j <= CM / 2 ? ua : ub, vi = j <= CM / 2 ? ea.idx[i] : eb.idx[i], o = (j * n + i) * 2;
+    uvs[o] = src.getX(vi); uvs[o + 1] = src.getY(vi);
+  }
+  for (let j = 0; j < CM; j++) for (let i = 0; i < n - 1; i++) {
+    const a = j * n + i, b = (j + 1) * n + i, c = a + 1, d = b + 1; index.push(a, b, c, c, b, d);
+  }
+  geo.setIndex(index);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  const half = CM / 2 * (n - 1) * 6;
+  geo.addGroup(0, half, 0); geo.addGroup(half, index.length - half, 1);
+  const f = new THREE.Mesh(geo, [pa.fm, pb.fm]), b = new THREE.Mesh(geo, [pa.bm, pb.bm]);
+  for (const m of [f, b]) { m.castShadow = m.receiveShadow = true; sheet.add(m); }
+  bridges.push({ pa, ea, pb, eb, geo, n });
+}
+const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), mA = new THREE.Matrix4(), mB = new THREE.Matrix4();
+const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), P3 = new THREE.Vector3(), tA = new THREE.Vector3(), tB = new THREE.Vector3(), q = new THREE.Vector3();
+function updateBridges() {
+  _inv.copy(sheet.matrixWorld).invert();
+  for (const br of bridges) {
+    mA.multiplyMatrices(_inv, br.pa.mesh.matrixWorld); mB.multiplyMatrices(_inv, br.pb.mesh.matrixWorld);
+    const pa = br.pa.geo.attributes.position, pb = br.pb.geo.attributes.position, out = br.geo.attributes.position;
+    for (let i = 0; i < br.n; i++) {
+      P0.fromBufferAttribute(pa, br.ea.idx[i]).applyMatrix4(mA); tA.fromBufferAttribute(pa, br.ea.inn[i]).applyMatrix4(mA);
+      P3.fromBufferAttribute(pb, br.eb.idx[i]).applyMatrix4(mB); tB.fromBufferAttribute(pb, br.eb.inn[i]).applyMatrix4(mB);
+      tA.subVectors(P0, tA).normalize(); tB.subVectors(P3, tB).normalize();
+      const L = P0.distanceTo(P3) * 0.62;
+      P1.copy(P0).addScaledVector(tA, L); P2.copy(P3).addScaledVector(tB, L);
+      for (let j = 0; j <= CM; j++) {
+        const t = j / CM, s = 1 - t;
+        q.copy(P0).multiplyScalar(s * s * s).addScaledVector(P1, 3 * s * s * t).addScaledVector(P2, 3 * s * t * t).addScaledVector(P3, t * t * t);
+        out.setXYZ(j * br.n + i, q.x, q.y, q.z);
+      }
+    }
+    out.needsUpdate = true; br.geo.computeVertexNormals(); br.geo.computeBoundingBox(); br.geo.computeBoundingSphere();
+  }
+}
+
+// fold-in-half tree: col1 stays put; col0 hangs off its left edge, col2 off its right, col3 off col2
+const grid = [];
+cols[1] = new THREE.Group(); sheet.add(cols[1]);
+hinges.L = new THREE.Group(); cols[1].add(hinges.L); cols[0] = new THREE.Group(); hinges.L.add(cols[0]);
+hinges.R = new THREE.Group(); cols[1].add(hinges.R); cols[2] = new THREE.Group(); hinges.R.add(cols[2]);
+hinges.R2 = new THREE.Group(); cols[2].add(hinges.R2); cols[3] = new THREE.Group(); hinges.R2.add(cols[3]);
+for (let k = 0; k < COLS; k++) {
+  const col = cols[k];
+  // fold 1: the TOP row folds behind the bottom row, so the closed booklet shows page 8 in front and page 7 behind
+  const bot = makePanel(k, 1, col);
+  const bp = new THREE.Group(); col.add(bp);
+  const flap = new THREE.Group(); bp.add(flap);
+  const top = makePanel(k, 0, flap); flaps.push({ bp, flap });
+  grid[k] = [top, bot];
+}
+for (let k = 0; k < COLS; k++) {
+  makeBridge(grid[k][0], edge('B'), grid[k][1], edge('T'));                     // row crease
+  if (k > 0) for (const r of [0, 1]) makeBridge(grid[k - 1][r], edge('R'), grid[k][r], edge('L'));   // column creases
+}
+
+// ---------- fold + curvature ----------
+const ease = t => t * t * (3 - 2 * t);
+const clamp = t => Math.min(1, Math.max(0, t));
+const box = new THREE.Box3(), ctr = new THREE.Vector3();
+let fold = 0, curve = 0.04, dirty = true, anim = null, fitAnim = null;
+
+function apply() {
+  const s1 = ease(clamp(fold * 3));
+  // folds 2 + 3 move together like 4 sticks with 3 joints: centre joint leads, outer joints follow
+  const u = clamp((fold - 1 / 3) / (2 / 3));
+  const t2 = Math.PI * ease(clamp(u / 0.55)), t1 = Math.PI * ease(clamp((u - 0.1) / 0.9));
+  let t3 = Math.PI * ease(clamp((u - 0.14) / 0.86));
+  while (t3 > 0 && stickHits(t1, t2, t3)) t3 = Math.max(0, t3 - Math.PI / 360);   // col3 waits until it can pass outside
+  const amp = curve * W;
+  // individual paper character relaxes as leaves press together; a small shared bow stays and nests
+  // hands flatten the sheet first: curve is fully gone by the time the half-fold is halfway (90°)
+  const flat = 1 - ease(clamp(fold / FLAT_AT));
+  const dK = amp * flat;
+  const bK = amp * 0.14 * flat;
+  const dA = dK + 0.002;                          // max detail offset of any leaf
+  const flapGap = T + 2 * dA;                     // space between top row and folded-back bottom row
+  const g = G + bK * 0.25;
+  for (const f of flaps) { f.bp.position.set(0, 0, -flapGap / 2); f.flap.position.set(0, 0, flapGap / 2); f.bp.rotation.x = -Math.PI * s1; }
+  // fold 2: right half (cols 2+3) folds in half behind, axis just below the stack
+  const a2 = -(flapGap + dA + g);
+  hinges.R.position.set(W, 0, a2); cols[2].position.set(0, 0, -a2); hinges.R.rotation.y = t2;
+  // fold 3: the left half-stack (col0 in front, col3 behind it) folds over to the front as one block
+  const a3 = dA + g, zc = 2 * a2 - a3;           // same world axis, expressed in col2's (flipped) frame
+  hinges.L.position.set(0, 0, a3); cols[0].position.set(-W, 0, -a3); hinges.L.rotation.y = t1;
+  hinges.R2.position.set(W, 0, zc); cols[3].position.set(0, 0, -zc); hinges.R2.rotation.y = t3;
+  for (const p of panels) {
+    const sign = p.row === 0 ? 1 - 2 * s1 : 1;   // the top row is the leaf that turns over in fold 1; its bow flips so it nests
+    const pos = p.geo.attributes.position, bs = bK * sign;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, bs * p.base[i] + dK * p.detail[i]);
+    pos.needsUpdate = true; p.geo.computeVertexNormals(); p.geo.computeBoundingBox(); p.geo.computeBoundingSphere();
+  }
+  // recentre the folded object on the spin pivot
+  holder.position.set(0, 0, 0); pivot.updateMatrixWorld(true);
+  updateBridges();
+  const inv = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
+  box.makeEmpty();
+  sheet.traverse(o => { if (o.isMesh) { const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); box.union(b); } });
+  box.getCenter(ctr); holder.position.copy(ctr).negate();
+}
+const tmpV = new THREE.Vector3(), AUTO_EXP = 0.4;
+const R_FLAT = Math.hypot(COLS * W, 2 * H) / 2;   // flat sheet
+let autoK = 1, userZ = 70;
+// 2D side view of the 4 columns as sticks (x along the sheet, z out of the front)
+function segHit(ax, az, bx, bz, cx, cz, dx, dz) {
+  const o = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+  const d1 = o(ax, az, bx, bz, cx, cz), d2 = o(ax, az, bx, bz, dx, dz), d3 = o(cx, cz, dx, dz, ax, az), d4 = o(cx, cz, dx, dz, bx, bz);
+  return d1 * d2 < -1e-6 && d3 * d4 < -1e-6;
+}
+function stickHits(t1, t2, t3) {
+  const px = W + W * Math.cos(t2), pz = -W * Math.sin(t2) - 0.12, ph = t2 + t3;
+  const qx = px + W * Math.cos(ph), qz = pz - W * Math.sin(ph);
+  // col3 is the outer layer: it trails col0 round the shared crease, and must not cut through col1 on the way
+  return t3 > t1 - 0.02 * (1 - t1 / Math.PI) || (t2 < Math.PI * 0.97 && segHit(px, pz, qx, qz, 0.05, 0, W, 0));
+}
+
+// ---------- placeholder art for the new parts ----------
+function discPlaceholder() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+  const g = x.createRadialGradient(512, 512, 90, 512, 512, 512); g.addColorStop(0, 'hsl(18 70% 62%)'); g.addColorStop(1, 'hsl(338 45% 30%)');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+  x.fillStyle = x.createPattern(grain, 'repeat'); x.fillRect(0, 0, 1024, 1024);
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.setLineDash([10, 10]);
+  for (const r of [490, 141]) { x.beginPath(); x.arc(512, 512, r, 0, 6.2832); x.stroke(); }
+  x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.92)'; x.textAlign = 'center';
+  x.font = '800 150px Archivo, system-ui, sans-serif'; x.fillText('CD', 512, 330);
+  x.font = '600 34px Archivo, system-ui, sans-serif'; x.fillText('Disc label · 120 mm', 512, 760);
+  x.globalAlpha = .7; x.font = '500 28px Archivo, system-ui, sans-serif'; x.fillText('drop disc.png / cd.png / label.png', 512, 805);
+  return makeTex(c, false);
+}
+// from the printer's tray card template: 151 × 118 mm trim, 6.3 mm spines, 138.3 mm back panel, 11.3 mm side strip by the hinge spine,
+// CD centred vertically and 5.8 mm right of the panel centre (away from the hinge). 5 mm bleed makes the file 161 × 128 mm.
+const TRAY = { sw: 0.633, pw: 13.826, h: 11.798, strip: 1.132, cdX: 0.58, cdR: 5.874, bleed: 0.5 }; TRAY.w = TRAY.pw + 2 * TRAY.sw;
+function trayPlaceholder(inside) {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(2048 * TRAY.h / TRAY.w); const x = c.getContext('2d');
+  const W2 = c.width, H2 = c.height, s = W2 * TRAY.sw / TRAY.w;
+  x.fillStyle = inside ? 'hsl(205 25% 88%)' : 'hsl(205 30% 20%)'; x.fillRect(0, 0, W2, H2);
+  x.fillStyle = x.createPattern(grain, 'repeat'); x.fillRect(0, 0, W2, H2);
+  const ink = inside ? 'hsl(205 35% 18%)' : 'hsl(205 40% 92%)';
+  x.fillStyle = inside ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'; x.fillRect(0, 0, s, H2); x.fillRect(W2 - s, 0, s, H2);
+  x.strokeStyle = ink; x.globalAlpha = .3; x.setLineDash([12, 12]); x.lineWidth = 3;
+  x.beginPath(); x.moveTo(s, 0); x.lineTo(s, H2); x.moveTo(W2 - s, 0); x.lineTo(W2 - s, H2); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  x.fillStyle = ink; x.font = '800 200px Archivo, system-ui, sans-serif'; x.fillText(inside ? 'INSIDE' : 'TRAY', s + 90, H2 * .45);
+  x.font = '600 52px Archivo, system-ui, sans-serif'; x.fillText(inside ? 'Tray card · inside face' : 'Tray card · outside face', s + 96, H2 * .45 + 90);
+  x.globalAlpha = .65; x.font = '500 40px Archivo, system-ui, sans-serif'; x.fillText('151 × 118 mm · spines 6.5 mm', s + 96, H2 * .45 + 150); x.globalAlpha = 1;
+  for (const sx of [s / 2, W2 - s / 2]) { x.save(); x.translate(sx, H2 / 2); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.font = '700 64px Archivo, system-ui, sans-serif'; x.fillText('SPINE', 0, 22); x.restore(); }
+  x.fillStyle = 'hsl(18 100% 58%)'; x.fillRect(s + 96, H2 * .45 + 190, 160, 14);
+  if (inside) {                                   // guides from the template: where the CD sits, and the side strip by the hinge
+    const k = W2 / TRAY.w; x.strokeStyle = 'hsl(0 75% 50%)'; x.globalAlpha = .6; x.lineWidth = 3; x.setLineDash([6, 10]);
+    x.beginPath(); x.arc((TRAY.sw + TRAY.pw / 2 + TRAY.cdX) * k, H2 / 2, TRAY.cdR * k, 0, 6.2832); x.stroke();
+    x.setLineDash([]); x.strokeStyle = ink; x.globalAlpha = .35; x.beginPath(); x.moveTo((TRAY.sw + TRAY.strip) * k, 0); x.lineTo((TRAY.sw + TRAY.strip) * k, H2); x.stroke();
+    x.globalAlpha = 1;
+  }
+  return makeTex(c, false);
+}
+artKey('disc', 'the disc label', 1); artKey('trayOut', 'the tray card (outside)', TRAY.w / TRAY.h); artKey('trayIn', 'the tray card (inside, under the CD)', TRAY.w / TRAY.h);
+const DISC_PH = discPlaceholder(), TRAY_OUT_PH = trayPlaceholder(false), TRAY_IN_PH = trayPlaceholder(true);
+
+// ---------- builders (shared by the single-part models and the full package) ----------
+function planarUV(geo, size) {                     // map x,y across a size × size square centred on 0
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / size + .5, p.getY(i) / size + .5);
+}
+// rainbow data side: two spectral wedges (like light diffracting off the tracks) over silver, with fine track rings.
+// The wedges turn to follow the viewing angle every frame, so the colours shift as you spin the disc.
+const RAINBOWS = [];
+function rainbowTex() {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#e6e8ee'; x.fillRect(0, 0, S, S);
+  // two spectral streaks, each a quarter turn wide, with bright silver between them
+  const cg = x.createConicGradient(0, S / 2, S / 2), hues = [350, 20, 50, 90, 150, 190, 225, 265, 300];
+  for (let k = 0; k < 2; k++) {
+    const a0 = k / 2;
+    cg.addColorStop(a0, 'hsla(220 10% 90% / 0)');
+    hues.forEach((h, i) => cg.addColorStop(a0 + 0.04 + 0.22 * i / (hues.length - 1), `hsla(${h} 100% 66% / .78)`));
+    cg.addColorStop(a0 + 0.3, 'hsla(220 10% 90% / 0)'); cg.addColorStop(Math.min(a0 + 0.499, 1), 'hsla(220 10% 90% / 0)');
+  }
+  x.fillStyle = cg; x.fillRect(0, 0, S, S);
+  const rg = x.createRadialGradient(S / 2, S / 2, S * .14, S / 2, S / 2, S * .5);   // brighter mid-band, calmer near the hub
+  rg.addColorStop(0, 'rgba(225,228,235,.75)'); rg.addColorStop(.35, 'rgba(225,228,235,0)'); rg.addColorStop(.92, 'rgba(225,228,235,0)'); rg.addColorStop(1, 'rgba(225,228,235,.5)');
+  x.fillStyle = rg; x.fillRect(0, 0, S, S);
+  x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1;
+  for (let r = S * .15; r < S * .5; r += 3) { x.beginPath(); x.arc(S / 2, S / 2, r, 0, 6.2832); x.stroke(); }
+  const t = makeTex(c, false); t.center.set(.5, .5); return t;
+}
+function buildDisc() {
+  const g = new THREE.Group(), R = 6, HOLE = 0.75, HUB = 1.65, LBL = 5.85, TH = 0.12;
+  const label = new THREE.MeshStandardMaterial({ map: DISC_PH, roughness: .5, metalness: .05 }); regArt('disc', label, false);
+  const top = new THREE.Mesh(new THREE.RingGeometry(HUB, LBL, 128, 2), label); planarUV(top.geometry, 12); top.position.z = TH / 2;
+  top.userData.key = 'disc';
+  const rb = rainbowTex();
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: rb, metalness: .45, roughness: .22, envMap: envTex, envMapIntensity: 1.9,
+    iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [250, 900], clearcoat: 1, clearcoatRoughness: .05 });
+  const under = new THREE.Mesh(new THREE.RingGeometry(HUB, 5.9, 128, 1), silver); under.rotation.y = Math.PI; under.position.z = -TH / 2;
+  RAINBOWS.push({ tex: rb, mesh: under });
+  const clear = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .08, transparent: true, opacity: .28, envMap: envTex, side: THREE.DoubleSide, depthWrite: false });
+  const hub = new THREE.Mesh(new THREE.RingGeometry(HOLE, HUB, 96, 1), clear);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(LBL, R, 128, 1), clear); rim.position.z = TH / 2;
+  const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xcfd2d8, metalness: .6, roughness: .3, envMap: envTex });
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(R, R, TH, 128, 1, true), edgeMat); edge.rotation.x = Math.PI / 2;
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(HOLE, HOLE, TH, 48, 1, true), clear); hole.rotation.x = Math.PI / 2;
+  for (const m of [top, under, edge]) { m.castShadow = m.receiveShadow = true; }
+  g.add(top, under, hub, rim, edge, hole);
+  return { g, pick: [top] };
+}
+function setU(geo, u0, u1) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0)); }
+function buildTray() {
+  const g = new THREE.Group(), { sw, pw, h, w } = TRAY;
+  const out = coated({ map: TRAY_OUT_PH, side: THREE.FrontSide }); regArt('trayOut', out, false);
+  const inn = coated({ map: (() => { const t = TRAY_IN_PH.clone(); t.repeat.x = -1; t.offset.x = 1; t.needsUpdate = true; return t; })(), side: THREE.BackSide });
+  regArt('trayIn', inn, true);
+  const pick = [];
+  const part = (geo, parent) => {
+    const a = new THREE.Mesh(geo, out), b = new THREE.Mesh(geo, inn);
+    a.userData.key = 'trayOut'; b.userData.key = 'trayIn';
+    for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; parent.add(m); pick.push(m); }
+  };
+  const panel = new THREE.PlaneGeometry(pw, h); setU(panel, sw / w, (sw + pw) / w); part(panel, g);
+  const L = new THREE.Group(); L.position.x = -pw / 2; g.add(L);
+  const lg = new THREE.PlaneGeometry(sw, h); lg.translate(-sw / 2, 0, 0); setU(lg, 0, sw / w); part(lg, L);
+  const Rg = new THREE.Group(); Rg.position.x = pw / 2; g.add(Rg);
+  const rg = new THREE.PlaneGeometry(sw, h); rg.translate(sw / 2, 0, 0); setU(rg, (sw + pw) / w, 1); part(rg, Rg);
+  return { g, pick, fold(f) { L.rotation.y = -Math.PI / 2 * f; Rg.rotation.y = Math.PI / 2 * f; } };
+}
+function buildClosedBooklet() {                    // the folded booklet as it sits in the lid: page 8 front, page 7 back
+  const paper = coated({ color: 0xf2efe8 });
+  const f = coated({ map: art['8'].regs[0].orig }); regArt('8', f, false);
+  const b = coated({ map: art['7'].regs[0].orig }); regArt('7', b, false);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 0.28), [paper, paper, paper, paper, f, b]);
+  m.userData.keys = [null, null, null, null, '8', '7']; m.castShadow = m.receiveShadow = true;
+  return m;
+}
+function buildPack() {
+  const g = new THREE.Group(), CW = 14.2, CH = 12.5, CD = 1.04, pick = [];
+  const clear = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .04, metalness: 0, transparent: true, opacity: .14, envMap: envTex, envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false });
+  const edgeLine = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 });
+  const slab = (w, h, d, x, y, z, parent) => {
+    const geo = new THREE.BoxGeometry(w, h, d), m = new THREE.Mesh(geo, clear); m.position.set(x, y, z); parent.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeLine); e.position.copy(m.position); parent.add(e); return m;
+  };
+  // base: back plate + four low walls
+  const base = new THREE.Group(); g.add(base);
+  const bz = -CD / 2;
+  slab(CW, CH, 0.1, 0, 0, bz + 0.05, base);
+  slab(CW, 0.1, 0.72, 0, CH / 2 - 0.05, bz + 0.46, base); slab(CW, 0.1, 0.72, 0, -CH / 2 + 0.05, bz + 0.46, base);
+  slab(0.1, CH, 0.72, CW / 2 - 0.05, 0, bz + 0.46, base); slab(0.1, CH, 0.72, -CW / 2 + 0.05, 0, bz + 0.46, base);
+  // tray card behind the tray: outside faces the back, spines wrap toward the front
+  const card = buildTray(); card.fold(1); card.g.rotation.y = Math.PI; const cardZ = bz + 0.13; card.g.position.z = cardZ; g.add(card.g); pick.push(...card.pick);
+  // black tray with hub
+  // clear tray, a touch more visible than the case so its shape still reads
+  const trayMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, metalness: 0, transparent: true, opacity: .2, envMap: envTex, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false });
+  const tray = new THREE.Group(); g.add(tray);
+  const tbGeo = new THREE.BoxGeometry(13.6, 11.7, 0.38), tb = new THREE.Mesh(tbGeo, trayMat); tray.add(tb, new THREE.LineSegments(new THREE.EdgesGeometry(tbGeo), edgeLine));
+  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.74, 0.12, 48), trayMat); hubM.rotation.x = Math.PI / 2; hubM.position.set(TRAY.cdX, 0, 0.25); tray.add(hubM);
+  // the tray is see-through, so drops pass through it onto the tray card's inside face behind
+  // depth stack (front +z): lid 0.42–0.52 · booklet 0.13–0.41 · disc 0–0.12 · tray −0.38–0 · tray card −0.40 · back plate −0.52–−0.42
+  const trayZ = -0.19; tray.position.z = trayZ;
+  // disc on the tray
+  const disc = buildDisc(); const discZ = 0.06; disc.g.position.set(TRAY.cdX, 0, discZ); g.add(disc.g); pick.push(...disc.pick);   // CD sits off-centre, away from the hinge, per the template
+  // lid hinged on the left, with the booklet under its front plate
+  const lidPivot = new THREE.Group(); lidPivot.position.set(-CW / 2, 0, CD / 2 - 0.15); g.add(lidPivot);
+  const lid = new THREE.Group(); lid.position.x = CW / 2; lidPivot.add(lid);
+  slab(CW, CH, 0.1, 0, 0, 0.1, lid);
+  slab(CW, 0.08, 0.28, 0, CH / 2 - 0.04, -0.04, lid); slab(CW, 0.08, 0.28, 0, -CH / 2 + 0.04, -0.04, lid);
+  slab(0.08, CH, 0.28, CW / 2 - 0.04, 0, -0.04, lid);
+  const book = buildClosedBooklet(); const bookZ = -0.1; book.position.set(0.5, 0, bookZ); lid.add(book); pick.push(book);
+  return { g, pick, apply(t) {
+    const a = ease(clamp(t / 0.35)), b = ease(clamp((t - 0.28) / 0.32)), c = ease(clamp((t - 0.4) / 0.35)), d = ease(clamp((t - 0.6) / 0.4));
+    lidPivot.rotation.y = -Math.PI * 165 / 180 * a;                     // lid swings open almost flat to the left
+    book.position.set(0.5 + 13.2 * b, 0, bookZ - 0.35 * b);               // booklet lifts off the lid and slides out sideways, past the lid's open edge
+    disc.g.position.set(TRAY.cdX + 4.2 * c, 2.8 * c, discZ + 2.6 * c); disc.g.rotation.z = c * 0.6;   // CD lifts out to the upper right
+    tray.position.set(0, -0.6 * d, trayZ + 1.4 * d);                     // tray comes forward out of the base
+    card.g.position.set(0, -8.5 * d, cardZ - 1.6 * d);                   // tray card slides out underneath
+    g.position.set(6.8 * a + 6.4 * b - 2 * c, 8.5 * d * 0.45, 0);        // keep the spread centred on the spin point
+  } };
+}
+
+// ---------- object navigation ----------
+const tanH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+const VIEWS = { persp: new THREE.Euler(-0.55, 0.42, 0.05), front: new THREE.Euler(0, 0, 0), back: new THREE.Euler(0, Math.PI, 0) };
+let goal = null, vel = { x: 0, y: 0 };
+function fitZ() {
+  M.group.updateMatrixWorld(true); const s = new THREE.Box3().setFromObject(M.group).getBoundingSphere(new THREE.Sphere());
+  const r = s.radius + 1.5, vfit = r / tanH(), hfit = r / (tanH() * camera.aspect);
+  return Math.min(Math.max(vfit, hfit) * 1.08, 300);
+}
+function setView(name, instant) {
+  const q = name === 'frame' ? pivot.quaternion.clone() : new THREE.Quaternion().setFromEuler(VIEWS[name]);
+  goal = { q, p: new THREE.Vector3(), z: fitZ() };
+  vel.x = vel.y = 0;
+  if (instant) { pivot.quaternion.copy(q); pivot.position.set(0, 0, 0); userZ = goal.z / autoK; camera.position.z = goal.z; goal = null; }
+}
+const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), qt = new THREE.Quaternion();
+function spin(dx, dy) {
+  pivot.quaternion.premultiply(qt.setFromAxisAngle(AY, dx)).premultiply(qt.setFromAxisAngle(AX, dy));
+}
+function pan(dx, dy) {
+  const k = 2 * tanH() * camera.position.z / canvas.clientHeight;
+  pivot.position.x += dx * k; pivot.position.y -= dy * k;
+}
+function zoomAt(cx, cy, factor) {
+  const z0 = camera.position.z, z1 = THREE.MathUtils.clamp(z0 * factor, 6, 300), f = z1 / z0;
+  const r = canvas.getBoundingClientRect();
+  const nx = ((cx - r.left) / r.width) * 2 - 1, ny = -(((cy - r.top) / r.height) * 2 - 1);
+  const wx = nx * tanH() * camera.aspect * z0, wy = ny * tanH() * z0;
+  pivot.position.x += wx * (f - 1); pivot.position.y += wy * (f - 1);
+  userZ *= f; camera.position.z = z1;
+}
+
+const ptrs = new Map(); let mode = null, spaceDown = false, pinch = null;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  goal = null; anim = null; fitAnim = null; vel.x = vel.y = 0;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; mode = 'pinch'; }
+  else if (mergeMode && e.button === 0 && !e.altKey && !e.shiftKey && !spaceDown && pickPage(e.clientX, e.clientY)) { mode = 'marq'; marq = { x: e.clientX, y: e.clientY }; }
+  else mode = (e.button === 0 && !e.shiftKey && !spaceDown) ? 'spin' : 'pan';
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'pinch' && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pan(mx - pinch.mx, my - pinch.my); zoomAt(mx, my, pinch.d / d); pinch = { d, mx, my };
+  } else if (mode === 'spin') { const s = 0.0075; spin(dx * s, dy * s); vel.x = dx * s; vel.y = dy * s; }
+  else if (mode === 'marq') updateMarq(e.clientX, e.clientY);
+  else if (mode === 'pan') pan(dx, dy);
+});
+const up = e => { if (mode === 'marq') endMarq(e); ptrs.delete(e.pointerId); if (ptrs.size === 0) mode = null; else if (mode === 'pinch') mode = null; };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', e => { e.preventDefault(); goal = null; anim = null; fitAnim = null; zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012))); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('dblclick', () => setView('frame'));
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const foldIn = $('fold');
+const paint = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
+// ---------- the four models ----------
+// each: group under the spin pivot, its own slider value t, home value for reset, pick meshes, auto-zoom curve
+const zFit = (w, h) => Math.max(h / (2 * tanH() * 0.45), w / (2 * tanH() * camera.aspect * 0.62));
+const discM = buildDisc(), trayM = buildTray(), packM = buildPack();
+for (const o of [discM.g, trayM.g, packM.g]) { o.visible = false; pivot.add(o); }
+const MODELS = {
+  booklet: { name: 'Booklet', group: holder, pick: pickMeshes, t: 1, home: 1, label: 'Fold', rev: true,   // rev: slider runs closed (left) → flat (right)
+    title: 'Folding CD booklet · 4 × 2', sub: '16 pages · panel 120 × 120 mm · flat sheet 480 × 240 mm',
+    apply() { fold = this.t; dirty = true; }, z: f => zAuto(f),
+    stage(f) {
+      if (f <= 0.001) return 'Flat sheet · 8 panels up, 8 on the back';
+      if (f < 1 / 3) return 'Fold 1 · top row folds behind the bottom row';
+      if (f < 2 / 3) return 'Fold 2 · fold in half, right half goes behind (outer creases start)';
+      if (f < 0.999) return 'Fold 3 · fold in half again';
+      return 'Closed · 120 × 120 mm booklet';
+    } },
+  disc: { name: 'CD', group: discM.g, pick: discM.pick, t: 0, home: 0, label: 'Spin', wrap: true,
+    title: 'CD · 120 mm disc', sub: 'Label artwork · 15 mm centre hole · clear hub ring',
+    apply() { discM.g.rotation.z = -this.t * Math.PI * 2; }, z: () => zFit(12, 12),
+    stage: f => `Turned ${Math.round(f * 360)}° · label side up, silver data side underneath` },
+  tray: { name: 'Tray card', group: trayM.g, pick: trayM.pick, t: 1, home: 1, label: 'Spines',
+    title: 'Tray card · 151 × 118 mm', sub: '138.3 mm back panel · two 6.3 mm spines · printed both sides',
+    apply() { trayM.fold(this.t); }, z: () => zFit(TRAY.w, TRAY.h),
+    stage: f => f <= 0.001 ? 'Flat · outside face up' : f < 0.999 ? 'Folding the spines' : 'Spines folded 90°, as in the case' },
+  pack: { name: 'Full package', group: packM.g, pick: packM.pick, t: 0, home: 0, label: 'Explode',
+    title: 'Jewel case · full package', sub: '142 × 125 × 10.4 mm · booklet, CD, tray, tray card',
+    apply() { packM.apply(this.t); }, z: f => zFit(14.2, 12.5) * Math.pow(2.6, ease(f)),
+    stage(f) {
+      if (f <= 0.001) return 'Assembled · closed case';
+      if (f < 0.28) return 'Opening the lid';
+      if (f < 0.45) return 'Booklet slides out of the lid sideways';
+      if (f < 0.65) return 'CD lifts off the tray';
+      if (f < 0.999) return 'Tray comes forward · tray card slides out';
+      return 'Exploded view';
+    } },
+};
+MODELS.disc.apply(); MODELS.tray.apply(); MODELS.pack.apply();
+let M = MODELS.booklet;
+let last = performance.now();
+function setFold(f, fromSlider) {
+  const prev = M.t; M.t = M.wrap && f !== 1 ? f - Math.floor(f) : clamp(f); M.apply();   // spin wraps round: 360° is 0°
+  // arriving within 10% of the model's home state: ease the view back to the fitted framing (zoom + position, not the angle)
+  if (!M.wrap && Math.abs(prev - M.home) >= 0.1 && Math.abs(M.t - M.home) < 0.1 && !anim) fitAnim = { t0: performance.now(), dur: 1400, z: userZ, p: pivot.position.clone() };
+  if (!fromSlider) foldIn.value = Math.round((M.rev ? 1 - M.t : M.t) * 1000);
+  $('foldOut').textContent = M.wrap ? Math.round(M.t * 360) % 360 + '°' : Math.round(M.t * 100) + '%'; paint(foldIn);
+  if (M.wrap) drawJog(M.t);
+}
+foldIn.addEventListener('input', () => { anim = null; const v = foldIn.value / 1000; setFold(M.rev ? 1 - v : v, true); });
+// CD spin: a small jog wheel instead of a slider. Press and drag sideways (or scroll over it); the cursor is hidden while
+// spinning. No pointer lock, so the browser never shows its "press Esc to show your cursor" banner.
+const wheel = $('wheel'); let wheelDrag = false;
+// a horizontal scroll wheel seen edge-on: ridges bunch up toward both ends where the drum curves away
+const jog = $('jog'), jx = jog.getContext('2d');
+function drawJog(t) {
+  const W2 = jog.width, H2 = jog.height, ink = getComputedStyle(document.body).color || '#888';
+  jx.clearRect(0, 0, W2, H2);
+  const R = W2 / 2 - 6, step = 10, off = ((t * 360 * 3) % step + step) % step;      // drum turns 3× faster than the disc, so small moves read
+  for (let a = -90 + off; a < 90; a += step) {
+    const r = a * Math.PI / 180, x = W2 / 2 + R * Math.sin(r), face = Math.cos(r);
+    jx.globalAlpha = 0.15 + 0.6 * face; jx.fillStyle = ink;
+    jx.fillRect(x - 1.5 * face - 0.5, 8, 3 * face + 1, H2 - 16);
+  }
+  jx.globalAlpha = 1;
+  const g = jx.createLinearGradient(0, 0, W2, 0);                                     // drum shading: darker at the curved ends
+  g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(.22, 'rgba(0,0,0,0)'); g.addColorStop(.78, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+  jx.fillStyle = g; jx.fillRect(0, 0, W2, H2);
+  jx.fillStyle = 'hsl(18 100% 58%)'; jx.fillRect(W2 / 2 - 1.5, 2, 3, 5); jx.fillRect(W2 / 2 - 1.5, H2 - 7, 3, 5);   // centre marks
+}
+wheel.addEventListener('wheel', e => { e.preventDefault(); anim = null; setFold(M.t + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / 1200); }, { passive: false });
+function endWheel() {
+  if (!wheelDrag) return; wheelDrag = false; document.body.classList.remove('spinning');
+}
+wheel.addEventListener('pointerdown', e => {
+  e.preventDefault(); anim = null; fitAnim = null; wheelDrag = true; document.body.classList.add('spinning');
+  try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
+});
+document.addEventListener('pointermove', e => { if (wheelDrag) setFold(M.t + (e.movementX || 0) / 320); });   // 320 px of drag = one turn
+document.addEventListener('pointerup', endWheel); document.addEventListener('pointercancel', endWheel);
+
+function useModel(id) {
+  if (id !== 'booklet' && mergeMode) setMerge(false);
+  hilite(''); setDelHover('');
+  for (const m of Object.values(MODELS)) m.group.visible = false;
+  M = MODELS[id]; M.group.visible = true;
+  foldIn.hidden = !!M.wrap; wheel.hidden = !M.wrap;
+  $('foldLbl').textContent = M.label; $('specH').textContent = M.title; $('specP').textContent = M.sub;
+  anim = null; fitAnim = null; goal = null; vel.x = vel.y = 0;
+  pivot.quaternion.copy(IDQ); pivot.position.set(0, 0, 0); userZ = 1;
+  setFold(M.t);
+}
+$('model').addEventListener('change', e => useModel(e.target.value));
+setFold(1);
+
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return;
+  if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { spaceDown = true; e.preventDefault(); canvas.style.cursor = 'move'; }
+  const k = e.key.toLowerCase();
+  if (k === 'f') setView('frame');
+  else if (k === 'r') resetClosed();
+  else if (e.key === 'ArrowRight') setFold(M.t + (M.rev ? -0.02 : 0.02));
+  else if (e.key === 'ArrowLeft') setFold(M.rev ? M.t + 0.02 : M.wrap && M.t < 0.02 ? M.t + 0.98 : M.t - 0.02);
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = ''; } });
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- reset: close the booklet and turn the cover (page 8) to face front ----------
+// at 100% fold with an identity spin, page 8 faces the camera upright
+// home pose: closed, cover front, turned ~10° on each axis
+const d2r = THREE.MathUtils.degToRad;
+const IDQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(d2r(-10), d2r(-10), d2r(-10))), ZERO = new THREE.Vector3();
+// camera distance where the closed booklet fills about 45% of the view height (and never crowds a narrow screen)
+const homeZ = () => Math.max(H / (2 * tanH() * 0.45), H / (2 * tanH() * camera.aspect * 0.62));
+// flat sheet framed with a margin; the auto-zoom travels from this to homeZ evenly along the fold slider
+const flatZ = () => Math.max(2 * H / (2 * tanH() * 0.62), COLS * W / (2 * tanH() * camera.aspect * 0.86));
+const zAuto = f => flatZ() * Math.pow(homeZ() / flatZ(), f);   // userZ is the viewer's own zoom on top (1 = auto)
+function resetClosed() {
+  goal = null; vel.x = vel.y = 0;
+  // duration follows distance from home: 3 s from the far end (flat booklet), 1 s when already there, linear in between
+  fitAnim = null;
+  const to = M.wrap && M.t > 0.5 ? 1 : M.home;          // a spinning disc finishes the turn the short way round
+  anim = { t0: performance.now(), dur: 1000 + 2000 * Math.abs(M.t - to), from: M.t, to, q: pivot.quaternion.clone(), p: pivot.position.clone(), z: userZ, zEnd: 1 };
+}
+$('reset').addEventListener('click', resetClosed);
+document.addEventListener('click', e => { const h = $('help'); if (h.open && !h.contains(e.target)) h.open = false; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('help').open = false; });
+
+
+const DROP_HINT = 'pages (page 4, p2-3), full_sheet, cd, tray front / back · images or PDFs';
+let sayT = 0;
+function say(text, ms = 5000) { const m = $('dlMsg'); m.textContent = text; clearTimeout(sayT); sayT = setTimeout(() => { m.textContent = ''; }, ms); }
+
+// ---------- artwork: drag & drop or pick files; file names decide the page ----------
+const ART = LITE ? 1024 : 2048;
+function crop(img, sx, sy, sw, sh, aspect = 1) {  // centre-crop the region to the target's shape (pages and disc square, tray card 151:118)
+  let cw = sw, ch = sw / aspect; if (ch > sh) { ch = sh; cw = sh * aspect; }
+  const c = document.createElement('canvas'); c.width = ART; c.height = Math.round(ART / aspect);
+  c.getContext('2d').drawImage(img, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  return c;
+}
+const keyName = k => art[k] ? art[k].label : k;
+// ---------- file naming rules (loose on purpose) ----------
+// pages: page 4 · P-04 · pg4 · p.4 · #4 · trang 4 · 04_final · 'mayhem page4 v3' (v2 / 2024 / IMG_2041 style numbers ignored)
+// spreads: p2-3 · pages 02_03 · 2+3 · trang 6&7 → one image split left-to-right across those pages
+// full sheet: full_sheet · full sheet · fullsheet · sheet · to roi, with front/back (or 2 pages inside: page 1 front, page 2 back)
+// CD: cd · disc · disk · label · plate · dia · onbody      tray card: tray · inlay · traycard, or 'back cover' + a side
+// tray side: front / inside / in / mat trong → face under the CD;  back / outside / out / mat ngoai (or none) → back of the case
+function readName(file) {
+  const n = ' ' + file.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+    .replace(/[_\-.,()[\]{}]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const has = re => re.test(n);
+  const FRONT = /\s(front|inside|inner|in|mat trong|ben trong|truoc|mat truoc)\s/, BACK = /\s(back|outside|outer|out|mat ngoai|ben ngoai|sau|mat sau)\s/;
+  // tray card first: its own words, or the industry's "back cover" with a side named
+  const trayWord = has(/\s(tray ?card|tray|inlay|back insert|traycard)\s/);
+  const bcSide = has(/\s(back ?cover|bia sau)\s/) && (has(/\s(back ?cover|bia sau) (front|back|inside|outside|in|out|truoc|sau|mat trong|mat ngoai)\s/) || has(/\s(front|inside|outside|truoc|mat trong|mat ngoai) (back ?cover|bia sau)\s/));
+  if (trayWord || bcSide) {
+    const rest = bcSide ? n.replace(/\s(back ?cover|bia sau)\s/g, ' ') : n;
+    return { key: FRONT.test(rest) ? 'trayIn' : 'trayOut' };
+  }
+  if (has(/\s(cd|disc|disk|label|plate|dia|on ?body|cd label|disc face)\s/) && !has(/\s(booklet|page|pages|trang|sheet)\s/)) return { key: 'disc' };
+  if (has(/\s(full ?sheet|fullsheet|sheet|flat sheet|to roi|toan to)\s/) || has(/\sfull\s/)) {
+    return { sheet: FRONT.test(n) && !BACK.test(n) ? 'front' : BACK.test(n) && !FRONT.test(n) ? 'back' : 'auto' };
+  }
+  // numbers: drop version / copy / year / camera-style numbers first
+  const clean = n.replace(/\s(v|ver|version|rev|r|copy|final|draft)\s?\d+\s/g, ' ').replace(/\s(img|dsc|scan)\s?\d+\s/g, ' ').replace(/\d{3,}/g, ' ');
+  const sp = clean.match(/(?:pages?|pp|pg|p|trang|tr|spread)?\s?#?\s?0*(\d{1,2})\s?(?:\+|&|to|and|va|\s)\s?0*(\d{1,2})\s/);
+  if (sp && /(pages?|pp|pg|\sp|trang|tr|spread|\+|&)/.test(sp[0]) || sp && /\d\s?[\-]\s?\d/.test(file.name)) {
+    const a = +sp[1], b = +sp[2];
+    if (a >= 1 && a <= 16 && b >= 1 && b <= 16 && a !== b) {
+      const pages = b - a > 0 && b - a <= 3 && Math.floor((a - 1) / 4) === Math.floor((b - 1) / 4) && /\d\s?[\-]\s?\d|\sto\s/.test(file.name.toLowerCase() + ' ' + clean)
+        ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a, b];
+      return { pages };
+    }
+  }
+  let m = clean.match(/(?:pages?|pg|p|no|n|trang|tr|#)\s?0*(\d{1,2})\s/);
+  if (m && +m[1] >= 1 && +m[1] <= 16) return { pages: [+m[1]] };
+  if (has(/\s(back ?cover|bia sau)\s/)) return { pages: [7] };
+  if (has(/\s(front ?cover|bia truoc|cover|bia)\s/)) return { pages: [8] };
+  if (has(/\s(front|mat truoc|outside)\s/)) return { sheet: 'front' };
+  if (has(/\s(back|mat sau|inside)\s/)) return { sheet: 'back' };
+  m = clean.match(/\s0*(\d{1,2})\s/);
+  if (m && +m[1] >= 1 && +m[1] <= 16) return { pages: [+m[1]] };
+  return null;
+}
+// PDFs: pdf.js is loaded the first time someone drops one (worker runs on the page, so no extra hosts are needed)
+let pdfLib = null;
+function loadPdfJs() {
+  return pdfLib || (pdfLib = new Promise((ok, no) => {
+    const add = src => new Promise((a, b) => { const sc = document.createElement('script'); sc.src = src; sc.onload = a; sc.onerror = b; document.head.append(sc); });
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    add(base + 'pdf.worker.min.js').then(() => add(base + 'pdf.min.js')).then(() => ok(window.pdfjsLib)).catch(no);
+  }));
+}
+async function pdfPages(file, maxPages = 16) {     // each page rendered to a canvas about 4800 px across (sheet) or 2400 px (single part)
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
+    const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), target = v1.width / v1.height > 1.6 ? 4800 : 2400;
+    const vp = pg.getViewport({ scale: Math.min(8, target / Math.max(v1.width, v1.height)) });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.push(c);
+  }
+  return { pages: out, count: doc.numPages };
+}
+async function loadImg(file) {
+  // decode straight from the file bytes (no object URL, so sandboxed hosts can't block it)
+  try { return await createImageBitmap(file); } catch (e) { /* fall through */ }
+  const src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  const img = new Image(); img.src = src;
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; if (img.complete && img.naturalWidth) ok(); });
+  return img;
+}
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isImg = f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(f.name);
+async function firstImage(f) { return isPdf(f) ? (await pdfPages(f, 1)).pages[0] : loadImg(f); }
+const dims = img => [img.naturalWidth || img.width, img.naturalHeight || img.height];
+function sliceSheet(img, side, sx = 0, sy = 0, w = dims(img)[0], h = dims(img)[1]) {   // one side of the booklet sheet, bleed trimmed if present
+  const a = w / h, bleed = Math.abs(a - 485 / 245) < Math.abs(a - 2);
+  const bx = bleed ? w * 2.5 / 485 : 0, by = bleed ? h * 2.5 / 245 : 0, pw = (w - 2 * bx) / 4, ph = (h - 2 * by) / 2;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++)
+    setArt(String((side === 'front' ? 1 : 9) + r * 4 + c), crop(img, sx + bx + c * pw, sy + by + r * ph, pw, ph));
+}
+function placePart(key, img) {                     // disc / tray / single page, with the template bleed trimmed where it's recognisable
+  const [w, h] = dims(img), a = w / h;
+  if (key.startsWith('tray')) {
+    const tb = Math.abs(a - 161.04 / 128.02) < Math.abs(a - TRAY.w / TRAY.h), bx = tb ? w * 5 / 161.04 : 0, by = tb ? h * 5 / 128.02 : 0;
+    return setArt(key, crop(img, bx, by, w - 2 * bx, h - 2 * by, art[key].aspect));
+  }
+  setArt(key, crop(img, 0, 0, w, h, art[key].aspect));
+}
+async function takeFiles(list, target) {
+  if (board === 'mock') setBoard('mine');          // dropping your own art takes you to your artboard
+  const files = [...list].filter(f => isImg(f) || isPdf(f));
+  if (!files.length) { say('Drop images (PNG, JPG, WebP) or PDFs.'); return; }
+  if (files.some(isPdf)) say('Reading PDF…', 20000);
+  if (target) {                                    // selective mode: the hovered part (or merged block) wins, name ignored
+    const f = files[0];
+    try {
+      const img = await firstImage(f);
+      if (groupOf(target)) placeGroup(groupOf(target), img); else placePart(target, img);
+      say(`${partName(target)} ← ${f.name}` + (files.length > 1 ? `  |  ${files.length - 1} more ignored: selective mode takes one file per drop` : ''));
+    } catch (e) { say(`Skipped: ${f.name} (couldn't read it)`); }
+    return;
+  }
+  const placed = [], skipped = [];
+  for (const f of files) {
+    let imgs, pdfCount = 1;
+    try { if (isPdf(f)) { const r = await pdfPages(f); imgs = r.pages; pdfCount = r.count; } else imgs = [await loadImg(f)]; }
+    catch (e) { skipped.push(`${f.name} (couldn't read: ${f.type || 'unknown type'}, ${(f.size / 1048576).toFixed(1)} MB)`); continue; }
+    const img = imgs[0], [w, h] = dims(img), a = w / h;
+    let info = readName(f);
+    if (!info && imgs.length === 16) info = { book16: true };
+    if (!info && a > 1.6 && a < 2.4) info = { sheet: 'front' };
+    if (!info && imgs.length === 2 && a > 1.6) info = { sheet: 'auto' };
+    if (info && info.book16) {                     // a 16-page PDF: pages in order
+      imgs.forEach((im, i) => { const [iw, ih] = dims(im); setArt(String(i + 1), crop(im, 0, 0, iw, ih)); });
+      placed.push(`${f.name} → pages 1–16`);
+    } else if (info && info.sheet) {
+      if (imgs.length >= 2) {                      // two pages inside: page 1 front, page 2 back
+        sliceSheet(imgs[0], info.sheet === 'back' ? 'back' : 'front');
+        if (info.sheet !== 'back') sliceSheet(imgs[1], 'back');
+        placed.push(info.sheet === 'back' ? `${f.name} → back side` : `${f.name} → front (page 1) and back (page 2)`);
+      } else if (a > 3.2 && a < 4.6) {             // both sides side by side
+        sliceSheet(img, 'front', 0, 0, w / 2, h); sliceSheet(img, 'back', w / 2, 0, w / 2, h);
+        placed.push(`${f.name} → front (left half) and back (right half)`);
+      } else if (a > 0.75 && a < 1.3) {            // both sides stacked
+        sliceSheet(img, 'front', 0, 0, w, h / 2); sliceSheet(img, 'back', 0, h / 2, w, h / 2);
+        placed.push(`${f.name} → front (top half) and back (bottom half)`);
+      } else if (a >= 1.6) {
+        const side = info.sheet === 'back' ? 'back' : 'front';
+        sliceSheet(img, side); placed.push(`${f.name} → ${side} side, pages ${side === 'front' ? '1–8' : '9–16'}`);
+      } else skipped.push(`${f.name} (named as a sheet, but its shape isn't a 2:1 sheet or two sheets)`);
+    } else if (info && info.key) {
+      placePart(info.key, img); placed.push(`${keyName(info.key)} ← ${f.name}`);
+    } else if (info && info.pages && info.pages.length > 1) {   // a spread: split left to right
+      const n = info.pages.length, tw = w / n;
+      info.pages.forEach((pg, i) => setArt(String(pg), crop(img, i * tw, 0, tw, h)));
+      placed.push(`pages ${info.pages.join(', ')} ← ${f.name}`);
+    } else if (info && info.pages) {
+      const pg = info.pages[0], trim = Math.abs(w - h) < 2 && /bleed/i.test(f.name) ? w * 2.5 / 125 : 0;
+      setArt(String(pg), crop(img, trim, trim, w - 2 * trim, h - 2 * trim)); placed.push(`p${pg} ← ${f.name}`);
+    } else skipped.push(`${f.name} (no page number or part name in it)`);
+    if (isPdf(f) && pdfCount > 1 && !(info && (info.sheet || info.book16))) skipped.push(`${f.name}: used page 1 of ${pdfCount}`);
+  }
+  say((placed.length ? 'Placed: ' + placed.join(' · ') : '') + (skipped.length ? (placed.length ? '  |  ' : '') + 'Skipped: ' + skipped.join(' · ') : ''), 9000);
+}
+let pickTarget = '';                              // set when selective mode opens the file picker for one clicked part
+$('add').addEventListener('click', () => { pickTarget = ''; $('files').click(); });
+$('files').addEventListener('change', e => { takeFiles(e.target.files, pickTarget || undefined); pickTarget = ''; e.target.value = ''; });
+let dragDepth = 0;
+const dropEl = $('drop');
+addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; dropEl.classList.add('on'); } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { dropEl.classList.remove('on'); hilite(''); } });
+addEventListener('dragover', e => {
+  e.preventDefault();
+  if (!selective) return;
+  const n = pickPage(e.clientX, e.clientY); hilite(n);
+  $('dropT').textContent = n ? `Drop on ${partName(n)}` : 'Hover a part';
+});
+addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; dropEl.classList.remove('on');
+  const files = e.dataTransfer?.files; hilite('');
+  if (!files?.length) return;
+  const zip = [...files].find(f => /\.zip$/i.test(f.name) || f.type.includes('zip'));
+  if (zip) { openZip(zip); return; }
+  if (selective) { const n = pickPage(e.clientX, e.clientY); if (n) takeFiles(files, n); else say('Selective mode: drop onto a printed part of the model.'); }
+  else takeFiles(files);
+});
+
+// ---------- selective mode: drop goes to the page under the cursor ----------
+let selective = false, hiPage = '';
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pickPage(x, y) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(M.pick, false)[0];   // respects front/back faces, so you get the side you see
+  if (!hit) return '';
+  const u = hit.object.userData;
+  return (u.keys ? u.keys[hit.face.materialIndex] : u.key) || '';
+}
+function hilite(n) {
+  if (n === hiPage) return;
+  if (hiPage) glowAll(hiPage, 0x000000, 1);
+  hiPage = n;
+  if (n) glowAll(n, 0xff6a2b, 0.12);                   // light orange tint, the artwork stays readable
+}
+function setSelective(on) {
+  if (on && board === 'mock') { say('Switch to My artboard to edit. The Mock-up is view only.'); return; }
+  if (on && delMode) setDel(false);                // one click mode at a time
+  if (on && mergeMode) setMerge(false);
+  if (!on) { hilite(''); canvas.style.cursor = ''; }
+  selective = on; const b = $('sel');
+  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Selective: on' : 'Selective: off';
+  dropEl.classList.toggle('sel', on);
+  $('dropT').textContent = on ? 'Hover a part' : 'Drop artwork';
+  $('dropS').textContent = on ? 'one image goes onto the part under the cursor, whatever its name' : DROP_HINT;
+}
+$('sel').addEventListener('click', () => setSelective(!selective));
+
+// ---------- delete mode: hover artwork (pulses red), click to remove it ----------
+let delMode = false, delHover = '', downAt = null;
+function setDelHover(n) {
+  if (n === delHover) return;
+  if (delHover) glowAll(delHover, 0x000000, 1);
+  delHover = n; canvas.style.cursor = n ? 'pointer' : '';
+}
+function setDel(on) {
+  if (on && board === 'mock') { say('Switch to My artboard to edit. The Mock-up is view only.'); return; }
+  if (on && selective) setSelective(false);
+  if (on && mergeMode) setMerge(false);
+  delMode = on; const b = $('del');
+  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Deleting: click artwork' : 'Delete artwork';
+  if (!on) setDelHover('');
+}
+function removeArt(n) {
+  const ks = groupKeys(n).filter(hasArt), name = partName(n);
+  if (!ks.length) { say(`${name[0].toUpperCase() + name.slice(1)} has no artwork.`); return; }
+  setDelHover(''); ks.forEach(clearArt);
+  say(`Removed artwork from ${name}. Every model that shows it is cleared too.`);
+}
+$('del').addEventListener('click', () => setDel(!delMode));
+canvas.addEventListener('pointermove', e => {
+  if (!delMode || mode) return;
+  const n = pickPage(e.clientX, e.clientY); setDelHover(n && groupKeys(n).some(hasArt) ? n : '');
+});
+canvas.addEventListener('pointerleave', () => { setDelHover(''); if (selective) { hilite(''); canvas.style.cursor = ''; } });
+// selective mode without dragging a file: hovering lights the part, clicking it opens the file picker for that part
+canvas.addEventListener('pointermove', e => {          // merge mode: crosshair over the booklet, normal grab elsewhere
+  if (mergeMode && !mode) canvas.style.cursor = pickPage(e.clientX, e.clientY) ? 'crosshair' : '';
+});
+canvas.addEventListener('pointermove', e => {
+  if (!selective || mode) return;
+  const n = pickPage(e.clientX, e.clientY); hilite(n); canvas.style.cursor = n ? 'pointer' : '';
+});
+canvas.addEventListener('pointerup', e => {
+  if (!selective || delMode || !downAt || e.button !== 0) return;
+  if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;   // that was a spin, not a click
+  const n = pickPage(e.clientX, e.clientY);
+  if (!n) { say('Selective mode: click a printed part to choose its image.'); return; }
+  pickTarget = n; $('files').click();
+  say(`Choose an image for ${partName(n)}.`, 4000);
+});
+canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; if (delMode) setDelHover(''); });
+canvas.addEventListener('pointerup', e => {
+  if (!delMode || !downAt || e.button !== 0) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y); downAt = null;
+  if (moved > 5) return;                               // that was a spin, not a click
+  const n = pickPage(e.clientX, e.clientY);
+  if (n) removeArt(n); else say('Click a part that has artwork.');
+});
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key.toLowerCase() === 'd') setDel(!delMode);
+  else if (e.key === 'Escape' && delMode) setDel(false);
+});
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 's' && e.target.tagName !== 'INPUT') setSelective(!selective); });
+
+// ---------- merge pages: rectangular blocks of booklet panels that share one image ----------
+// cells live on one side of the sheet: front pages 1–8 or back pages 9–16 (back laid out as seen when the sheet is turned over)
+let groups = [], mergeMode = false, marq = null, preview = null;
+const cellOf = key => { const n = +key; if (!(n >= 1 && n <= 16)) return null; const i = n - (n <= 8 ? 1 : 9); return { side: n <= 8 ? 'F' : 'B', r: i >> 2, c: i & 3 }; };
+const keyOf = (side, r, c) => String((side === 'F' ? 1 : 9) + r * 4 + c);
+const groupOf = key => { if (board !== 'mine') return null; const q = cellOf(key); return q ? groups.find(g => g.side === q.side && q.r >= g.r0 && q.r <= g.r1 && q.c >= g.c0 && q.c <= g.c1) : null; };
+const gKeys = g => { const out = []; for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++) out.push(keyOf(g.side, r, c)); return out; };
+const groupKeys = key => { const g = key && groupOf(key); return g ? gKeys(g) : key ? [key] : []; };
+const partName = key => { const g = groupOf(key); return g ? `pages ${gKeys(g).join(', ')} (merged)` : keyName(key); };
+function glowAll(key, hex, k) { groupKeys(key).forEach(x => glow(x, hex, k)); }
+const GROUP_HUES = [0x2b9bff, 0x31c48d, 0xb46bff, 0xffc233, 0xff4f8b, 0x22d3ee];
+function refreshTints() {                          // merge mode shows every block in its own colour, plus the live box preview
+  for (let n = 1; n <= 16; n++) glow(String(n), 0x000000, 1);
+  if (!mergeMode) return;
+  groups.forEach((g, i) => gKeys(g).forEach(k => glow(k, GROUP_HUES[i % GROUP_HUES.length], .22)));
+  if (preview) preview.keys.forEach(k => glow(k, preview.ok ? 0xff6a2b : 0xff1a1a, .35));
+}
+function planMerge(keys) {                         // picked pages + any block they touch must make one full rectangle
+  const cells = keys.map(cellOf).filter(Boolean);
+  if (!cells.length) return null;
+  const side = cells[0].side;
+  if (cells.some(q => q.side !== side)) return { ok: false, keys, why: 'Merges stay on one side of the sheet: pick only front pages or only back pages.' };
+  const set = new Set(cells.map(q => keyOf(side, q.r, q.c))), used = [];
+  for (const k of [...set]) { const g = groupOf(k); if (g && !used.includes(g)) { used.push(g); gKeys(g).forEach(x => set.add(x)); } }
+  const qs = [...set].map(cellOf), r0 = Math.min(...qs.map(q => q.r)), r1 = Math.max(...qs.map(q => q.r)), c0 = Math.min(...qs.map(q => q.c)), c1 = Math.max(...qs.map(q => q.c));
+  const full = (r1 - r0 + 1) * (c1 - c0 + 1) === set.size;
+  const clash = groups.some(g => !used.includes(g) && g.side === side && g.r0 <= r1 && g.r1 >= r0 && g.c0 <= c1 && g.c1 >= c0);
+  if (!full || clash) return { ok: false, keys: [...set], why: 'Merges must be rectangles: no L, T or cross shapes. Widen the box to make a full rectangle.' };
+  if (set.size < 2) return { ok: false, keys: [...set], quiet: true, why: 'Drag over two or more neighbouring pages to merge them.' };
+  return { ok: true, side, r0, r1, c0, c1, used, keys: [...set] };
+}
+const v3 = new THREE.Vector3();
+function keysInRect(x0, y0, x1, y1) {              // every visible page the box touches, however little
+  const rc = canvas.getBoundingClientRect(), out = new Set(), N1 = SEG + 1, G = 10;
+  const toScreen = (idx, m) => { v3.fromBufferAttribute(p_pos, idx).applyMatrix4(m).project(camera); return [rc.left + (v3.x + 1) / 2 * rc.width, rc.top + (1 - v3.y) / 2 * rc.height]; };
+  let p_pos;
+  const inBox = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  for (const p of panels) {
+    p_pos = p.geo.attributes.position; const m = p.mesh.matrixWorld;
+    const fk = String(p.row * 4 + p.k + 1), bk = String(9 + p.row * 4 + (3 - p.k));
+    const quad = [toScreen(0, m), toScreen(SEG, m), toScreen(N1 * SEG + SEG, m), toScreen(N1 * SEG, m)];
+    const xs = quad.map(q => q[0]), ys = quad.map(q => q[1]);
+    if (Math.max(...xs) < x0 || Math.min(...xs) > x1 || Math.max(...ys) < y0 || Math.min(...ys) > y1) continue;   // nowhere near
+    const inQuad = (x, y) => { let pos = 0, neg = 0; for (let i = 0; i < 4; i++) { const [ax, ay] = quad[i], [bx, by] = quad[(i + 1) % 4], c = (bx - ax) * (y - ay) - (by - ay) * (x - ax); c > 0 ? pos++ : neg++; } return !pos || !neg; };
+    // probe points where box and page overlap: a grid over the page, plus points along the box's edges and inside it
+    const probes = [];
+    for (let i = 0; i <= G; i++) for (let j = 0; j <= G; j++) {
+      const ix = Math.round((0.03 + 0.94 * i / G) * SEG), iy = Math.round((0.03 + 0.94 * j / G) * SEG), q = toScreen(iy * N1 + ix, m);
+      if (inBox(q[0], q[1])) probes.push(q);
+    }
+    const sx = Math.max(6, (x1 - x0) / 12), sy = Math.max(6, (y1 - y0) / 12);
+    for (let x = x0; x <= x1; x += sx) for (let y = y0; y <= y1; y += sy) if (inQuad(x, y)) probes.push([x, y]);
+    for (const q of probes) { const k = pickPage(q[0], q[1]); if (k === fk || k === bk) { out.add(k); break; } }
+  }
+  return [...out];
+}
+function boxOf(x, y) { return { x0: Math.min(marq.x, x), y0: Math.min(marq.y, y), x1: Math.max(marq.x, x), y1: Math.max(marq.y, y) }; }
+let marqRaf = 0, marqXY = null;
+function updateMarq(x, y) {
+  marqXY = [x, y]; if (marqRaf) return;
+  marqRaf = requestAnimationFrame(() => { marqRaf = 0; if (marq && marqXY) drawMarq(...marqXY); });
+}
+function drawMarq(x, y) {
+  const b = boxOf(x, y), el = $('marq');
+  if (b.x1 - b.x0 < 5 && b.y1 - b.y0 < 5) return;
+  Object.assign(el.style, { left: b.x0 + 'px', top: b.y0 + 'px', width: b.x1 - b.x0 + 'px', height: b.y1 - b.y0 + 'px' }); el.hidden = false;
+  const keys = keysInRect(b.x0, b.y0, b.x1, b.y1), plan = keys.length ? planMerge(keys) : null;
+  preview = plan ? { keys: plan.keys, ok: plan.ok || !!plan.quiet } : null;
+  el.classList.toggle('bad', !!plan && !plan.ok && !plan.quiet);
+  refreshTints();
+}
+function endMarq(e) {
+  const b = boxOf(e.clientX, e.clientY), el = $('marq'); el.hidden = true; el.classList.remove('bad');
+  preview = null; marq = null;
+  if (b.x1 - b.x0 < 5 && b.y1 - b.y0 < 5) {        // a click: split the block under the cursor
+    const g = groupOf(pickPage(e.clientX, e.clientY));
+    if (g) { const ks = gKeys(g); groups = groups.filter(x => x !== g); say(`Split pages ${ks.join(', ')} back into single pages. Their artwork stays.`); }
+    else say('Merge mode: drag a box starting on the booklet to merge the pages it touches, click a block to split it. Drag off the booklet to spin.');
+    refreshTints(); return;
+  }
+  const keys = keysInRect(b.x0, b.y0, b.x1, b.y1), plan = keys.length ? planMerge(keys) : null;
+  if (!plan) say('No pages inside that box. Drag across the page centres.');
+  else if (!plan.ok) say(plan.why, 6000);
+  else {
+    groups = groups.filter(g => !plan.used.includes(g)); groups.push({ side: plan.side, r0: plan.r0, r1: plan.r1, c0: plan.c0, c1: plan.c1 });
+    say(`Merged pages ${plan.keys.map(Number).sort((a, b) => a - b).join(', ')} into one ${plan.c1 - plan.c0 + 1} × ${plan.r1 - plan.r0 + 1} block. Selective mode now fills it with one image.`, 6000);
+  }
+  refreshTints();
+}
+function placeGroup(g, img) {                      // centre-crop to the block's shape, then cut one tile per page
+  const cols = g.c1 - g.c0 + 1, rows = g.r1 - g.r0 + 1, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  let cw = w, ch = w * rows / cols; if (ch > h) { ch = h; cw = h * cols / rows; }
+  const sx = (w - cw) / 2, sy = (h - ch) / 2, tw = cw / cols, th = ch / rows;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) setArt(keyOf(g.side, g.r0 + r, g.c0 + c), crop(img, sx + c * tw, sy + r * th, tw, th, 1));
+}
+function setMerge(on) {
+  if (on && board === 'mock') { say('Switch to My artboard to edit. The Mock-up is view only.'); return; }
+  if (on) { setSelective(false); setDel(false); }
+  mergeMode = on; const b = $('merge');
+  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Merging: drag a box' : 'Merge pages';
+  canvas.style.cursor = on ? 'crosshair' : '';
+  if (on) {
+    if (M !== MODELS.booklet) { $('model').value = 'booklet'; useModel('booklet'); }
+    if (M.t > 0.02) tourTween(M.t, 0, 1400);        // lay the sheet flat so every page on a side is in view
+    say('Merge mode: drag a box starting on the booklet to merge the pages it touches, click a block to split it. Drag off the booklet to spin.', 7000);
+  } else { preview = null; $('marq').hidden = true; }
+  refreshTints();
+}
+$('merge').addEventListener('click', () => setMerge(!mergeMode));
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && e.target.tagName !== 'INPUT' && tourAt < 0) setMerge(!mergeMode); });
+
+apply(); dirty = false;
+fitAnim = null; pivot.quaternion.copy(IDQ); pivot.position.set(0, 0, 0); userZ = 1; autoK = M.z(M.t); camera.position.z = autoK;
+$('load').remove();
+
+// ---------- default artwork: sample artwork (an earlier release) so the mockup never opens empty; loaded from art/ ----------
+// Booklet: front cover on page 8, back cover on page 7 (the covers once folded); the 14 inside pages follow the
+// original reading order across the fold-out, front side then back. Missing files simply keep the template page.
+const DEFAULT_ART = { disc: 'art/disc.webp', trayIn: 'art/tray-front.webp', trayOut: 'art/tray-back.webp' };
+for (let n = 1; n <= 16; n++) DEFAULT_ART[String(n)] = `art/page-${String(n).padStart(2, '0')}.webp`;
+if (LITE) for (const k in DEFAULT_ART) DEFAULT_ART[k] = DEFAULT_ART[k].replace('art/', 'art/lite/');   // 1024 px copies for phones
+function placeImage(key, img, to = board) {                      // shared by drops and defaults; tray files keep the template's 5 mm bleed until here
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, a = w / h;
+  const tb = key.startsWith('tray') && Math.abs(a - 161.04 / 128.02) < Math.abs(a - TRAY.w / TRAY.h);
+  const bx = tb ? w * 5 / 161.04 : 0, by = tb ? h * 5 / 128.02 : 0;
+  setArt(key, crop(img, bx, by, w - 2 * bx, h - 2 * by, art[key].aspect), to);
+}
+async function loadDefaults() {
+  const order = ['8', '7', 'disc', 'trayIn', 'trayOut', '1', '2', '3', '4', '5', '6', '9', '10', '11', '12', '13', '14', '15', '16'];   // covers first
+  const exact = (k, w, h) => Math.abs(w / h - art[k].aspect) < 0.01;
+  if (LITE) {                                        // phones: one image at a time, straight to the GPU, no canvas copies
+    let got = 0, failed = 0;
+    for (const k of order) {
+      if (!DEFAULT_ART[k] || boards.mock[k]) continue;
+      try {
+        const r = await fetch(DEFAULT_ART[k]); if (!r.ok) throw new Error(r.status);
+        const bmp = await createImageBitmap(await r.blob());
+        if (exact(k, bmp.width, bmp.height)) { upright.add(bmp); setArt(k, bmp, 'mock'); } else placeImage(k, bmp, 'mock');
+        if (board === 'mock') { const t = art[k].texs && art[k].texs[0]; if (t) renderer.initTexture(t); }
+        got++;
+      } catch (e) { failed++; console.warn('sample art', k, e); }
+      await new Promise(requestAnimationFrame);
+    }
+    if (got || failed) say(`Loaded the sample artwork (${got} parts${failed ? `, ${failed} failed` : ''}) · light mode for phones`, 4000);
+    return;
+  }
+  // fetch + decode everything in parallel off the main thread
+  const jobs = order.filter(k => DEFAULT_ART[k]).map(k => fetch(DEFAULT_ART[k]).then(r => r.ok ? r.blob() : null).then(async b => {
+    if (!b) return null;
+    const plain = await createImageBitmap(b);
+    if (LITE) {                                      // light mode: shrink to 1024 and let the full-size decode go
+      const img = crop(plain, 0, 0, plain.width, plain.height, art[k].aspect); plain.close && plain.close(); return { k, cv: img };
+    }
+    // already the right shape: hand it straight to the GPU (pre-flipped); otherwise crop it like a dropped file
+    if (!exact(k, plain.width, plain.height)) return { k, img: plain };
+    const bmp = await createImageBitmap(plain, { imageOrientation: 'flipY' }); plain.close && plain.close(); return { k, bmp };
+  }).catch(() => null));
+  let got = 0;
+  for (const job of jobs) {                          // apply in priority order, one per frame, so nothing stalls
+    const r = await job; if (!r || boards.mock[r.k]) continue;
+    if (r.bmp) setArt(r.k, r.bmp, 'mock'); else if (r.cv) setArt(r.k, r.cv, 'mock'); else placeImage(r.k, r.img, 'mock');
+    if (board === 'mock') { const t = art[r.k].texs && art[r.k].texs[0]; if (t) renderer.initTexture(t); }
+    got++; await new Promise(requestAnimationFrame);
+  }
+  if (got) say(LITE ? `Loaded the sample artwork (${got} parts) · light mode for phones` : `Loaded the sample artwork (${got} parts).`, 3000);
+}
+loadDefaults();
+
+// ---------- Save / open My artboard as a signed .zip (only zips made here will open) ----------
+const ZIP_APP = 'mock-creator', ZIP_SIG = 'mock-creator.sig', ZIP_MAN = 'mock-creator.json';
+const ZIP_KEY = 'cdpd·mock-creator·4x2·k7Qx2v9LmT';      // signing key: stops hand-made or edited zips loading, not a lock against a determined person
+const ZIP_FAIL = 'Please load a .zip saved from Mock-creator.';
+const enc = new TextEncoder();
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function signBytes(parts) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(ZIP_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, all))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function makeZip(files) {                           // store-only zip: [{name, data:Uint8Array}]
+  const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  const chunks = [], cent = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, nm.length, 2], [28, 0, 2]]
+      .forEach(([at, v, w]) => w === 4 ? lh.setUint32(at, v, true) : lh.setUint16(at, v, true));
+    chunks.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, nm.length, 2], [42, off, 4]]
+      .forEach(([at, v, w]) => w === 4 ? ch.setUint32(at, v, true) : ch.setUint16(at, v, true));
+    cent.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + n;
+  }
+  const cdSize = cent.reduce((a, c) => a + c.length, 0), cm = enc.encode('Saved from Mock-creator (CD Packaging Design)');
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, cdSize, 4], [16, off, 4], [20, cm.length, 2]]
+    .forEach(([at, v, w]) => w === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+  return new Blob([...chunks, ...cent, new Uint8Array(end.buffer), cm], { type: 'application/zip' });
+}
+function readZip(buf) {                             // only reads what makeZip writes (stored entries); anything else is rejected
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('not a zip');
+  const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = {};
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('bad directory');
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), crc = dv.getUint32(p + 16, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    if (method !== 0) throw new Error('compressed');
+    const at = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.slice(at, at + size);
+    if (data.length !== size || crc32(data) !== crc) throw new Error('damaged');
+    out[name] = data; p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function canvasBytes(src) {
+  let cv = src;
+  if (!(src instanceof HTMLCanvasElement)) { cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); }
+  const b = await new Promise(ok => cv.toBlob(ok, 'image/webp', 0.92));
+  if (!b) throw new Error('encode');
+  return new Uint8Array(await b.arrayBuffer());
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`; };
+async function saveZip() {
+  const keys = Object.keys(boards.mine);
+  if (!keys.length) { say('My artboard is empty. Add some artwork first, then save.', 4000); return; }
+  const btn = $('saveZip'); btn.disabled = true;
+  try {
+    const items = {}, files = [];
+    for (const k of keys) { const name = `art/${k}.webp`; items[k] = name; files.push({ name, data: await canvasBytes(boards.mine[k]) }); await new Promise(requestAnimationFrame); }
+    const man = enc.encode(JSON.stringify({ app: ZIP_APP, v: 1, saved: new Date().toISOString(), items, groups }, null, 1));
+    const sig = await signBytes([man, ...files.map(f => f.data)]);
+    const blob = makeZip([{ name: ZIP_MAN, data: man }, ...files, { name: ZIP_SIG, data: enc.encode(sig) }]);
+    const filename = `Mock-creator save ${stamp()}.zip`;
+    const dl = window.claude && claude.use ? await claude.use('downloads') : null;
+    if (dl) {
+      try { await dl.save({ filename, data: blob }); }
+      catch (e) { say(e && e.code === 'declined' ? 'Save cancelled.' : 'Couldn’t save here. Try again.', 3500); return; }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    say(`Saved My artboard (${keys.length} parts).`, 3500);
+  } catch (e) { console.error(e); say('Couldn’t save. Try again.', 4000); }
+  finally { btn.disabled = false; }
+}
+async function openZip(file) {
+  let man, entries;
+  try {
+    entries = readZip(await file.arrayBuffer());
+    const raw = entries[ZIP_MAN], sig = entries[ZIP_SIG];
+    if (!raw || !sig) throw new Error('not ours');
+    man = JSON.parse(new TextDecoder().decode(raw));
+    if (man.app !== ZIP_APP || !man.items) throw new Error('not ours');
+    const parts = [raw, ...Object.values(man.items).map(n => { if (!entries[n]) throw new Error('missing'); return entries[n]; })];
+    if (await signBytes(parts) !== new TextDecoder().decode(sig)) throw new Error('signature');
+  } catch (e) { console.warn('zip rejected:', e.message); say(ZIP_FAIL, 5000); return; }
+  setSelective(false); setDel(false); setMerge(false);
+  if (board === 'mine') for (const k of Object.keys(boards.mine)) hideArt(k);
+  for (const k of Object.keys(boards.mine)) delete boards.mine[k];
+  setBoard('mine');
+  const ok = g => g && (g.side === 'F' || g.side === 'B') && [g.r0, g.r1, g.c0, g.c1].every(Number.isInteger);
+  groups = Array.isArray(man.groups) ? man.groups.filter(ok) : [];
+  let got = 0;
+  for (const [k, name] of Object.entries(man.items)) {
+    if (!art[k]) continue;
+    const url = URL.createObjectURL(new Blob([entries[name]], { type: 'image/webp' }));
+    try { const img = new Image(); img.src = url; await img.decode(); setArt(k, crop(img, 0, 0, img.naturalWidth, img.naturalHeight, art[k].aspect), 'mine'); got++; }
+    catch (e) {} finally { URL.revokeObjectURL(url); }
+    await new Promise(requestAnimationFrame);
+  }
+  refreshTints();
+  say(`Opened ${file.name} (${got} parts) on My artboard.`, 4000);
+}
+$('saveZip').addEventListener('click', saveZip);
+$('loadZip').addEventListener('click', () => $('zipIn').click());
+$('zipIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openZip(f); });
+
+// ---------- Mock-up / My artboard toggle ----------
+function setBoard(name) {
+  if (name === board) return;
+  if (name === 'mock') { setSelective(false); setDel(false); setMerge(false); }
+  hilite(''); setDelHover('');
+  board = name;
+  for (const k of Object.keys(art)) { const cv = boards[name][k]; cv ? showArt(k, cv) : hideArt(k); }
+  $('bMock').setAttribute('aria-pressed', name === 'mock'); $('bMine').setAttribute('aria-pressed', name === 'mine');
+  for (const id of ['add', 'sel', 'merge', 'del']) $(id).disabled = name === 'mock';
+  $('boardNote').hidden = name !== 'mock';
+  refreshTints();
+  say(name === 'mock' ? 'Mock-up: the sample artwork, view only.' : `My artboard: ${Object.keys(boards.mine).length ? 'your artwork' : 'a blank canvas'}. Drop images, merge pages, go.`, 3500);
+}
+$('bMock').addEventListener('click', () => setBoard('mock'));
+$('bMine').addEventListener('click', () => setBoard('mine'));
+for (const id of ['add', 'sel', 'merge', 'del']) $(id).disabled = true;   // page opens on the Mock-up
+
+// ---------- first-visit tutorial (about 2 minutes); replay from the Shortcuts menu ----------
+const TOUR = [   // ~11 steps, about 2–2.5 minutes at a normal reading pace
+  { h: 'CD Packaging Design', b: '<p>A 3D mockup of a whole CD package: booklet, disc, tray card and jewel case. Try your artwork on it before print.</p><p class="tip">Two-minute tour. <kbd>→</kbd> or <kbd>Enter</kbd> for next, <kbd>Esc</kbd> to skip.</p>' },
+  { h: 'Look around', target: 'model', cur: 'spin', b: '<p><b>Drag</b> to spin. <b>Shift</b> or <b>Space + drag</b> (or right-drag) to move. <b>Scroll</b> to zoom toward the cursor. Pinch works on touch.</p>' },
+  { h: 'Four models', target: '.mdl', also: 'model', demo: 'pack', cur: 'menu', b: '<p>Switch between the <b>full package</b>, the <b>booklet</b>, the <b>CD</b> and the <b>tray card</b>.</p><p class="tip">Watch: the package comes apart.</p>' },
+  { h: 'One slider per model', target: '.ctl', also: 'model', demo: 'fold', cur: 'slider', b: '<p>It <b>folds</b> the booklet, <b>explodes</b> the package and folds the tray card’s <b>spines</b>. On the CD it becomes a drum wheel: drag or scroll it to <b>spin</b>.</p>' },
+  { h: 'Reset view', target: '#reset', also: 'model', demo: 'booklet', cur: 'reset', b: '<p>Back to the model’s home state, front facing, at a comfortable zoom. Same as the <kbd>R</kbd> key.</p>' },
+  { h: 'Mock-up or My artboard', target: '.seg', also: 'model', demo: 'booklet', cur: 'board', b: '<p><b>Mock-up</b> is sample artwork, view only. <b>My artboard</b> is your own canvas, starting blank, where every tool works.</p><p class="tip">Each keeps its own artwork.</p>' },
+  { h: 'Add artwork', target: '#add', also: 'model', cur: 'file', b: '<p><b>Drop images or PDFs anywhere</b>, or click <b>Add artwork</b>. The file name picks the part, read loosely: <kbd>page 4</kbd>, <kbd>p2-3</kbd> (a spread), <kbd>full_sheet</kbd>, <kbd>cd</kbd>, <kbd>tray front</kbd>.</p><p class="tip">A full sheet with two pages inside fills the front and the back in one go.</p>' },
+  { h: 'Selective mode', target: '#sel', also: 'model', cur: 'select', b: '<p>With selective on (<kbd>S</kbd>), parts <b>light up as you hover</b>. Drop a file on one, or <b>click it</b> to pick a file just for that part. The file name doesn’t matter here.</p>' },
+  { h: 'Merge pages', target: '#merge', also: 'model', demo: 'merge', cur: 'marquee', b: '<p>In merge mode (<kbd>M</kbd>), <b>drag a box starting on the booklet</b>: every page it touches joins one rectangular block. <b>Click a block</b> to split it.</p><p class="tip">A block takes one image across its pages. Drag off the booklet to spin.</p>' },
+  { h: 'Delete artwork', target: '#del', also: 'model', cur: 'del', b: '<p>Delete mode (<kbd>D</kbd>): artwork <b>pulses red</b> as you hover. Click to remove it, a merged block in one go.</p>' },
+  { h: 'Shortcuts and naming rules', target: '#help summary', cur: 'help', b: '<p>Every key, gesture and file-naming rule is in here, and you can <b>replay this tour</b> from the same menu.</p><p class="tip">The <b>disk icon</b> saves My artboard as a .zip; the <b>folder icon</b> opens it again.</p><p>That’s it. Have fun designing!</p>' },
+];
+let tourAt = -1, tourDemo = 0;
+const tourEl = $('tour'), noteEl = $('tourNote');
+function modelRect() {                              // the model's outline on screen, for its own spotlight
+  const b = new THREE.Box3().setFromObject(M.group); if (b.isEmpty()) return null;
+  const rc = canvas.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < 8; i++) {
+    v3.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
+    const sx = rc.left + (v3.x + 1) / 2 * rc.width, sy = rc.top + (1 - v3.y) / 2 * rc.height;
+    x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy);
+  }
+  x0 = Math.max(8, x0 - 12); y0 = Math.max(8, y0 - 12); x1 = Math.min(innerWidth - 8, x1 + 12); y1 = Math.min(innerHeight - 8, y1 + 12);
+  return { left: x0, top: y0, width: x1 - x0, height: y1 - y0, right: x1, bottom: y1, model: true };
+}
+const rectOf = t => t === 'model' ? modelRect() : (document.querySelector(t)?.getBoundingClientRect() || null);
+function placeSpots() {                             // dim the page with a hole for each spotlight (control + model)
+  if (tourAt < 0) return;
+  const st = TOUR[tourAt], vw = innerWidth, vh = innerHeight;
+  const rs = [st.target, st.also].filter(Boolean).map(rectOf).filter(Boolean);
+  let holes = '', rings = '';
+  for (const r of rs) {
+    const pad = r.model ? 0 : 6, x = (r.left - pad).toFixed(1), y = (r.top - pad).toFixed(1), w = (r.width + 2 * pad).toFixed(1), h = (r.height + 2 * pad).toFixed(1);
+    holes += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="black"/>`;
+    rings += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="none" stroke="#ff6a2b" stroke-width="2"${r.model ? ' stroke-dasharray="7 6" stroke-opacity=".8"' : ''}/>`;
+  }
+  maskEl.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  maskEl.innerHTML = `<defs><mask id="tmask"><rect width="${vw}" height="${vh}" fill="white"/>${holes}</mask></defs><rect width="${vw}" height="${vh}" fill="rgba(10,10,12,.55)" mask="url(#tmask)"/>${rings}`;
+}
+function placeTour() {
+  placeSpots();
+  const st = TOUR[tourAt], vw = innerWidth, vh = innerHeight, nw = noteEl.offsetWidth, nh = noteEl.offsetHeight;
+  const r = st.target ? rectOf(st.target) : null;
+  let x = (vw - nw) / 2, y = (vh - nh) / 2;                // centred unless there's something to point at
+  if (r && r.model) { x = Math.min(Math.max(12, r.left + r.width / 2 - nw / 2), vw - nw - 12); y = Math.min(vh - nh - 12, r.bottom + 16); if (y + nh > vh - 12) y = Math.max(12, r.top - nh - 16); }
+  else if (r) {
+    if (r.top > nh + 30) y = r.top - nh - 22;              // above the target if there's room
+    else if (vh - r.bottom > nh + 30) y = r.bottom + 22;   // otherwise below
+    x = Math.min(Math.max(12, r.left + r.width / 2 - nw / 2), vw - nw - 12);
+  }
+  noteEl.style.left = x + 'px'; noteEl.style.top = Math.max(12, y) + 'px';
+}
+// ---------- demo mouse: acts out each step, triggering the real effect where it's harmless ----------
+const maskEl = $('tourMask'), cur = $('tcur');
+let curRun = 0, curPos = [innerWidth / 2, innerHeight / 2];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const frame = () => new Promise(requestAnimationFrame);
+function curSet(x, y) { curPos = [x, y]; cur.style.transform = `translate(${x}px,${y}px)`; }
+async function curMove(id, to, ms, onStep) {
+  const [fx, fy] = curPos, t0 = performance.now();
+  while (id === curRun) {
+    const k = Math.min(1, (performance.now() - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    const x = fx + (to[0] - fx) * e, y = fy + (to[1] - fy) * e; curSet(x, y); if (onStep) onStep(e, x, y);
+    if (k >= 1) break; await frame();
+  }
+}
+async function curClick() { cur.classList.remove('down'); void cur.offsetWidth; cur.classList.add('down'); await sleep(280); }
+const centerOf = sel => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, innerHeight / 2]; };
+const modelCenter = () => { const r = modelRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, innerHeight / 2]; };
+function pageXY(key) {                               // screen centre of a booklet page
+  const n = +key, front = n <= 8, i = n - (front ? 1 : 9), row = i >> 2, col = i & 3, k = front ? col : 3 - col;
+  const p = panels.find(q => q.k === k && q.row === row); p.geo.boundingBox.getCenter(v3); v3.applyMatrix4(p.mesh.matrixWorld).project(camera);
+  const rc = canvas.getBoundingClientRect(); return [rc.left + (v3.x + 1) / 2 * rc.width, rc.top + (1 - v3.y) / 2 * rc.height];
+}
+const CUR = {
+  async spin(id) {
+    const c = modelCenter(); await curMove(id, [c[0] - 90, c[1] + 10], 800);
+    while (id === curRun) {
+      await curClick(); await curMove(id, [c[0] + 90, c[1] + 30], 1500, () => spin(0.011, 0.001));
+      await sleep(250); await curMove(id, [c[0] - 90, c[1] + 10], 1500, () => spin(-0.011, -0.001)); await sleep(250);
+    }
+  },
+  async menu(id) { await curMove(id, centerOf('#model'), 900); while (id === curRun) { await curClick(); await sleep(2400); } },
+  async slider(id) {
+    const at = t => { const r = foldIn.getBoundingClientRect(); if (M.rev) t = 1 - t; return [r.left + 9 + (r.width - 18) * t, r.top + r.height / 2]; };
+    const drag = (e, x) => { const r = foldIn.getBoundingClientRect(), v = clamp((x - r.left - 9) / (r.width - 18)); setFold(M.rev ? 1 - v : v); };
+    while (id === curRun) {
+      await curMove(id, at(M.t), 900); await curClick();
+      await curMove(id, at(0.3), 2200, drag); await sleep(900);
+      await curMove(id, at(1), 1800, drag); await sleep(700);
+    }
+  },
+  async reset(id) {
+    vel.x = 0.025;                                   // give it something to reset from
+    await curMove(id, centerOf('#reset'), 1100);
+    while (id === curRun) { await curClick(); resetClosed(); await sleep(2600); vel.x = 0.02; await sleep(900); }
+  },
+  async board(id) { await curMove(id, centerOf('#bMine'), 1100); if (id !== curRun) return; await curClick(); setBoard('mine'); while (id === curRun) await sleep(500); },
+  async file(id) {
+    while (id === curRun) {
+      curSet(innerWidth - 40, innerHeight * 0.3); cur.classList.add('carry');
+      await curMove(id, modelCenter(), 1700); cur.classList.remove('carry'); await curClick(); await sleep(1500);
+    }
+  },
+  async select(id) {
+    while (id === curRun) {
+      const p = pageXY('8'); await curMove(id, p, 1000); hilite('8'); await sleep(700); await curClick(); await sleep(1000);
+      hilite(''); await curMove(id, [p[0] + 170, p[1] + 130], 700); await sleep(500);
+    }
+  },
+  async marquee(id) {
+    await sleep(1500);                               // let the sheet lay flat first
+    while (id === curRun) {
+      const a = pageXY('1'), b = pageXY('2'), s0 = [a[0] - 70, a[1] - 55], s1 = [b[0] + 25, b[1] + 35];
+      await curMove(id, s0, 900); if (id !== curRun) break; await curClick(); marq = { x: s0[0], y: s0[1] };
+      await curMove(id, s1, 1600, (e, x, y) => { if (marq) drawMarq(x, y); }); await sleep(900);
+      $('marq').hidden = true; marq = null; preview = null; refreshTints(); await sleep(900);
+    }
+  },
+  async del(id) {
+    while (id === curRun) {
+      const p = pageXY('4'); await curMove(id, p, 1000); setDelHover('4'); await sleep(1400); await curClick(); await sleep(500);
+      setDelHover(''); await curMove(id, [p[0] - 170, p[1] + 120], 700); await sleep(600);
+    }
+  },
+  async help(id) { await curMove(id, centerOf('#help summary'), 1000); while (id === curRun) { await curClick(); await sleep(2400); } },
+};
+function stopCursor() {
+  curRun++; cur.hidden = true; cur.classList.remove('carry');
+  hilite(''); setDelHover(''); if (marq || preview) { marq = null; preview = null; $('marq').hidden = true; refreshTints(); }
+}
+function tourTween(from, to, ms) {                         // a gentle demo move on the slider
+  const t0 = performance.now(), id = ++tourDemo;
+  const step = now => { if (id !== tourDemo) return; const k = clamp((now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; setFold(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function showTour(i) {
+  tourAt = i; const st = TOUR[i];
+  if (st.target === '#help summary') $('help').open = false;
+  $('tourH').textContent = st.h; $('tourBody').innerHTML = st.b;   // fixed text written in this file
+  $('tourStep').textContent = `${i + 1} / ${TOUR.length}`; $('tourBar').style.width = ((i + 1) / TOUR.length * 100) + '%';
+  $('tourBack').disabled = i === 0; $('tourNext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next';
+  tourDemo++;
+  // live demos; stepping back or forward undoes what a step doesn't need
+  if (st.demo !== 'merge' && mergeMode) setMerge(false);
+  stopCursor();
+  if (i <= 5 && board !== tourBoard) setBoard(tourBoard);        // up to the artboard step, the board is as the visitor left it
+  if (i > 5 && board !== 'mine') setBoard('mine');                // editing steps happen on the artboard, so the buttons are live
+  const toModel = id => { if (M !== MODELS[id]) { $('model').value = id; useModel(id); } };
+  if (i <= 1) toModel('booklet');
+  if (st.demo === 'pack') { toModel('pack'); tourTween(M.t, 0.62, 2600); }
+  if (st.demo === 'fold' || st.demo === 'booklet') toModel('booklet');
+  if (st.demo === 'merge') { toModel('booklet'); setMerge(true); }
+  if (i >= 6 && i <= 7 && M.t < 0.98) resetClosed();             // add + selective show the closed cover
+  requestAnimationFrame(placeTour);
+  if (st.cur) { cur.hidden = false; const id = curRun; setTimeout(() => { if (id === curRun) CUR[st.cur](id); }, 350); }
+  $('tourNext').focus();
+}
+let tourBoard = 'mock';
+function startTour() {
+  tourBoard = board;
+  if (M !== MODELS.booklet) { $('model').value = 'booklet'; useModel('booklet'); }
+  setSelective(false); setDel(false); setMerge(false); $('help').open = false;
+  tourEl.hidden = false; showTour(0);
+}
+function endTour() {
+  stopCursor();
+  tourEl.hidden = true; tourAt = -1; tourDemo++;
+  try { localStorage.setItem('fb.tourDone', '1'); } catch (e) {}
+  setMerge(false); if (board !== tourBoard) setBoard(tourBoard);  // leave everything as the visitor had it
+  if (M !== MODELS.booklet) { $('model').value = 'booklet'; useModel('booklet'); }
+  resetClosed();
+}
+$('tourNext').addEventListener('click', () => tourAt < TOUR.length - 1 ? showTour(tourAt + 1) : endTour());
+$('tourBack').addEventListener('click', () => tourAt > 0 && showTour(tourAt - 1));
+$('tourSkip').addEventListener('click', endTour);
+$('tourAgain').addEventListener('click', e => { e.stopPropagation(); startTour(); });
+addEventListener('resize', () => { if (tourAt >= 0) placeTour(); });
+addEventListener('keydown', e => {                          // while the tour is open it owns these keys
+  if (tourAt < 0) return;
+  if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('tourNext').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('tourBack').click(); }
+  else if (e.key === 'Escape') { e.preventDefault(); endTour(); }
+  else return;
+  e.stopImmediatePropagation();
+}, true);
+// tutorial no longer opens on its own; Shortcuts → Replay tutorial starts it
+
+
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (dirty) { apply(); dirty = false; }
+  if (!mode && (Math.abs(vel.x) > 1e-5 || Math.abs(vel.y) > 1e-5)) { spin(vel.x, vel.y); vel.x *= 0.92; vel.y *= 0.92; }
+  if (fitAnim) {
+    const t = clamp((now - fitAnim.t0) / fitAnim.dur), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    userZ = fitAnim.z + (1 - fitAnim.z) * e; pivot.position.lerpVectors(fitAnim.p, ZERO, e);
+    if (t >= 1) fitAnim = null;
+  }
+  if (anim) {
+    const t = clamp((now - anim.t0) / anim.dur), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;   // ease in-out
+    setFold(anim.from + (anim.to - anim.from) * e);
+    pivot.quaternion.slerpQuaternions(anim.q, IDQ, e);
+    pivot.position.lerpVectors(anim.p, ZERO, e);
+    userZ = anim.z + (anim.zEnd - anim.z) * e;
+    if (t >= 1) { anim = null; if (M.wrap) setFold(0); }
+  }
+  if (goal) {
+    pivot.quaternion.slerp(goal.q, 0.14); pivot.position.lerp(goal.p, 0.14);
+    userZ += (goal.z / autoK - userZ) * 0.14;
+    if (pivot.quaternion.angleTo(goal.q) < 0.002 && pivot.position.distanceTo(goal.p) < 0.01 && Math.abs(goal.z - userZ * autoK) < 0.02) goal = null;
+  }
+  if (delHover) glowAll(delHover, 0xff1a1a, 0.16 + 0.14 * Math.sin(now / 160));
+  if (tourAt >= 0) placeSpots();
+  for (const r of RAINBOWS) if (r.mesh.parent && r.mesh.parent.visible !== false) {   // spectrum follows the view, like a real disc
+    r.mesh.updateWorldMatrix(true, false); const v = r.mesh.worldToLocal(camera.position.clone());
+    r.tex.rotation = Math.atan2(v.y, v.x) + 1.6 * v.z / v.length();
+  }   // subtle red pulse on the artwork about to be removed
+  autoK = M.z(M.t);
+  camera.position.z = userZ * autoK;
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
